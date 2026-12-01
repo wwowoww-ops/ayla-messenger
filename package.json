@@ -8,7 +8,7 @@
     "test": "node test/run.js"
   },
   "dependencies": {
-    "fca-eryxenx": "latest",
+    "fca-eryxenx": "39.2.8",
     "pg": "^8.11.3",
     "sharp": "^0.33.5"
   },

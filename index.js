@@ -80,6 +80,8 @@ async function main() {
     await crashLoopGuard();
     loader.loadAll(path.join(__dirname, "src"));
 
+    let libV = "?"; try { libV = require("fca-eryxenx/package.json").version; } catch (e) { /* لا شيء */ }
+    console.log("[آيلا] إصدار مكتبة fca-eryxenx المثبّت: " + libV + " | node " + process.version);
     const login = require("fca-eryxenx");
     const opts = { listenEvents: true, selfListen: false, autoMarkRead: true, online: true };
     const doLogin = o => new Promise((res, rej) => login(o, opts, (e, a) => e ? rej(e) : res(a)));
