@@ -80,7 +80,8 @@ async function main() {
     await crashLoopGuard();
     loader.loadAll(path.join(__dirname, "src"));
 
-    let libV = "?"; try { libV = require("fca-eryxenx/package.json").version; } catch (e) { /* لا شيء */ }
+    let libV = "?";                                           // الحزمة قد تمنع قراءة package.json مباشرة، فنصعد من ملفها الرئيسي
+    try { let d = path.dirname(require.resolve("fca-eryxenx")); for (let i = 0; i < 6 && libV === "?"; i++, d = path.dirname(d)) { const f = path.join(d, "package.json"); if (fs.existsSync(f)) { const j = JSON.parse(fs.readFileSync(f, "utf8")); if (j.name === "fca-eryxenx") libV = j.version; } } } catch (e) { libV = "خطأ: " + e.message; }
     console.log("[آيلا] إصدار مكتبة fca-eryxenx المثبّت: " + libV + " | node " + process.version);
     const login = require("fca-eryxenx");
     const opts = { listenEvents: true, selfListen: false, autoMarkRead: true, online: true };
