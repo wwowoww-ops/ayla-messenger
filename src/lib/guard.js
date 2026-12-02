@@ -12,7 +12,8 @@ const FAIL_MAX = 6;                              // 6 إخفاقات إرسال 
 const users = new Map(), threads = new Map();
 let fails = 0, api = null;
 const bindApi = a => { api = a; };
-const isOwnerThread = id => cfg.owners.includes(String(id));
+const alertThread = () => store.get("alertThread", null);
+const isOwnerThread = id => cfg.owners.includes(String(id)) || String(id) === String(alertThread());
 
 // ===== حالة التجميد (محفوظة، تبقى بعد إعادة التشغيل) =====
 const globalFrozen = () => store.get("emerg:global", null);
@@ -32,7 +33,8 @@ function ignoreMessage(thread, sid) {
 function notifyOwners(text) {
     if (!api) return;
     const { send } = require("./util");
-    for (const o of cfg.owners) { try { send(api, text, o); } catch (e) { /* لا شيء */ } }
+    const to = new Set(cfg.owners.map(String)); if (alertThread()) to.add(String(alertThread()));
+    for (const o of to) { try { send(api, text, o); } catch (e) { /* لا شيء */ } }
 }
 function freezeThread(thread, why, by) {
     thread = String(thread);
