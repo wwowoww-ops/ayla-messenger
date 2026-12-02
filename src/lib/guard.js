@@ -11,8 +11,24 @@ const FAIL_MAX = 6;                              // 6 إخفاقات إرسال 
 
 const users = new Map(), threads = new Map();
 let fails = 0, api = null;
-const bindApi = a => { api = a; };
-const alertThread = () => store.get("alertThread", null);
+const bindApi = a => { api = a; if (!finder) { setTimeout(findAlertGroup, 20000); finder = setInterval(findAlertGroup, 10 * 60 * 1000); } };
+const ALERT_NAME = (process.env.ALERT_NAME || "تنبيهات").trim();   // أي مجموعة اسمها يحوي هذه الكلمة تصبح مكان التنبيهات
+let alertByName = null;
+const alertThread = () => alertByName || store.get("alertThread", null);
+const nrm = x => String(x || "").replace(/[\u064B-\u0652\u0640]/g, "").replace(/[أإآ]/g, "ا").toLowerCase();
+// يبحث عن مجموعة التنبيهات بالاسم (عند التشغيل ثم كل 10 دقائق) فلا يضيع الإعداد بعد إعادة التشغيل
+function findAlertGroup() {
+    if (!api) return;
+    try {
+        api.getThreadList(50, null, ["INBOX"], (e, l) => {
+            if (e || !Array.isArray(l)) return;
+            const g = l.find(t => t.isGroup && nrm(t.name || t.threadName).includes(nrm(ALERT_NAME)));
+            if (g && String(g.threadID) !== String(alertByName)) { alertByName = String(g.threadID); console.log("[طوارئ] مجموعة التنبيهات: " + (g.name || g.threadName) + " (" + alertByName + ")"); }
+        });
+    } catch (x) { /* لا شيء */ }
+}
+let finder = null;
+
 const isOwnerThread = id => cfg.owners.includes(String(id)) || String(id) === String(alertThread());
 
 // ===== حالة التجميد (محفوظة، تبقى بعد إعادة التشغيل) =====
