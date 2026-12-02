@@ -53,4 +53,5 @@ async function flush() {
 }
 process.on("beforeExit", () => { flush(); });
 
-module.exports = { init, get, set, del, flush };
+const keys = prefix => [...mem.keys()].filter(k => k.startsWith(prefix));
+module.exports = { init, get, set, del, flush, keys };

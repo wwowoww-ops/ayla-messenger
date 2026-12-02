@@ -98,7 +98,8 @@ async function run(api, store, slot, now, only) {
         let list = [];
         try { list = await new Promise((res, rej) => api.getThreadList(MAX_THREADS, null, ["INBOX"], (e, l) => e ? rej(e) : res(l || []))); }
         catch (e) { console.error("[أذكار] تعذّر جلب المجموعات:", e && e.message); return 0; }
-        const groups = list.filter(t => t.isGroup && !store.get("ban:t:" + t.threadID) && isOn(store, "adhkar", String(t.threadID), true));
+        const guard = require("./guard");
+        const groups = list.filter(t => t.isGroup && !guard.sendBlocked(t.threadID) && !store.get("ban:t:" + t.threadID) && isOn(store, "adhkar", String(t.threadID), true));
         const msg = build(slot, now);
         let ok = 0;
         for (const g of (only ? groups.filter(x => String(x.threadID) === String(only)) : groups)) {

@@ -7,6 +7,7 @@ const loader = require("./loader");
 const { norm, lev, send, withMentions } = require("../lib/util");
 const T = require("../lib/target");
 const safety = require("../lib/safety");
+const guard = require("../lib/guard");
 const ui = require("../lib/ui");
 
 const seen = new Set();                 // منع معالجة نفس الرسالة مرتين
@@ -56,6 +57,8 @@ async function handleMessage(api, event) {
     if (!body && !(event.attachments && event.attachments.length)) return;
     const threadID = String(event.threadID);
     const owner = perms.isOwner(sid);
+    guard.bindApi(api);
+    if (guard.ignoreMessage(threadID, sid)) return; // طوارئ: تجميد المجموعة أو الحساب حتى يرجعه المطوّر
 
     // حظر
     if (!owner && (store.get("ban:u:" + sid) || store.get("ban:t:" + threadID))) return;
@@ -115,6 +118,11 @@ async function handleMessage(api, event) {
     ctx.level = ctx.level || (cmd.level > 0 || owner ? await perms.levelOf(api, event) : 0);
     if (cmd.level > ctx.level) return ctx.reply(cmd.level === 2 ? "🔐 هذا الأمر مخصّص للمطوّر فقط." : "🛡️ هذا الأمر مخصّص لأدمن المجموعة فقط.");
 
+    // تايم أوت لمن يغرق البوت بالأوامر (المطوّر مستثنى)
+    if (!owner) {
+        const g = guard.userCommand(sid, threadID);
+        if (g.blocked) { if (g.first) ctx.reply("⏳ هدّئ قليلًا، أوامر كثيرة بسرعة.\n↳ سأتجاهل أوامرك " + (g.secs >= 120 ? Math.round(g.secs / 60) + " دقائق" : g.secs + " ثانية") + "."); return; }
+    }
     // تبريد
     const key = sid + ":" + cmd.name;
     const now = Date.now();
