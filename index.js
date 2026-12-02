@@ -128,6 +128,7 @@ async function main() {
         setInterval(saveState, 10 * 60 * 1000);
 
         let errors = 0, dying = false;
+        try { require("./src/lib/adhkar").start(api, store); } catch (e) { console.error("[أذكار] تعذّر التشغيل:", e && e.message); }
         api.listenMqtt((e, event) => {
             if (e) {
                 errors++;
