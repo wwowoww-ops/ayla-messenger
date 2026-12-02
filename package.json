@@ -13,7 +13,7 @@
     "sharp": "^0.33.5"
   },
   "engines": {
-    "node": ">=18"
+    "node": ">=20"
   },
   "optionalDependencies": {
     "@dongdev/fca-unofficial": "4.0.3"

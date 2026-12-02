@@ -1,3 +1,7 @@
 # خطوط للنص داخل الصور (بدونها قد تظهر مربعات بدل الحروف على Railway)
 [phases.setup]
 aptPkgs = ["fontconfig", "fonts-dejavu-core"]
+
+# Node 20: مكتبات الدخول الحديثة (وsharp) لا تعمل جيدًا على 18
+[variables]
+NIXPACKS_NODE_VERSION = "20"
