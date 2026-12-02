@@ -80,12 +80,13 @@ async function main() {
     await crashLoopGuard();
     loader.loadAll(path.join(__dirname, "src"));
 
+    const FC = require("./src/lib/fcacompat");
+    const picked = FC.loadLogin(process.env.FCA_LIB || "@dongdev/fca-unofficial"), login = picked.login;
     let libV = "?";                                           // الحزمة قد تمنع قراءة package.json مباشرة، فنصعد من ملفها الرئيسي
-    try { let d = path.dirname(require.resolve("fca-eryxenx")); for (let i = 0; i < 6 && libV === "?"; i++, d = path.dirname(d)) { const f = path.join(d, "package.json"); if (fs.existsSync(f)) { const j = JSON.parse(fs.readFileSync(f, "utf8")); if (j.name === "fca-eryxenx") libV = j.version; } } } catch (e) { libV = "خطأ: " + e.message; }
-    console.log("[آيلا] إصدار مكتبة fca-eryxenx المثبّت: " + libV + " | node " + process.version);
-    const login = require("fca-eryxenx");
+    try { let d = path.dirname(require.resolve(picked.name)); for (let i = 0; i < 6 && libV === "?"; i++, d = path.dirname(d)) { const f = path.join(d, "package.json"); if (fs.existsSync(f)) { const j = JSON.parse(fs.readFileSync(f, "utf8")); if (j.name === picked.name) libV = j.version; } } } catch (e) { libV = "خطأ: " + e.message; }
+    console.log("[آيلا] مكتبة الدخول: " + picked.name + "@" + libV + " | node " + process.version);
     const opts = { listenEvents: true, selfListen: false, autoMarkRead: true, online: true };
-    const doLogin = o => new Promise((res, rej) => login(o, opts, (e, a) => e ? rej(e) : res(a)));
+    const doLogin = o => new Promise((res, rej) => login(o, opts, (e, a) => e ? rej(e) : res(a ? FC.wrap(a) : a)));
     const errText = e => String((e && (e.error || e.message)) || e);
 
     let api = null, hash = "creds", viaCreds = false;
