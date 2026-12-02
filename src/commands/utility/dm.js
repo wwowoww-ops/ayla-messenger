@@ -1,0 +1,13 @@
+const { send } = require("../../lib/util");
+module.exports = {
+    name: "راسلني", aliases: ["خاص", "dm"], level: 0, cooldown: 30,
+    description: "يرسل لك آيلا رسالة في الخاص (المطوّر: خاص معرّف نص)", usage: "راسلني [نص]",
+    async run(ctx) {
+        let to = String(ctx.event.senderID), text = ctx.rest;
+        if (ctx.isOwner && /^\d{8,}$/.test(ctx.args[0] || "")) { to = ctx.args[0]; text = ctx.args.slice(1).join(" "); }
+        const body = "🌸 أهلًا " + (await ctx.nameOf(to)) + "، هذه آيلا في الخاص" + (text ? "\n━━━━━━━━━━━━━━━━━━\n" + text : "\n💬 اكتب لي هنا أي شيء أو «اوامر» لقائمة الأوامر.");
+        const ok = await send(ctx.api, body, to);
+        if (!ok) return ctx.reply("⚠️ تعذّر الإرسال في الخاص.\n↳ أرسل لي رسالة في الخاص أولًا (قد تكون في «طلبات الرسائل») ثم أعد الأمر.");
+        if (ctx.event.isGroup) return ctx.reply("📩 أرسلت لك في الخاص، تفقّد المحادثة (وإن لم تجدها فتفقّد «طلبات الرسائل»).");
+    }
+};
