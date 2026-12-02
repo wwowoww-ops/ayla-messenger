@@ -2,7 +2,7 @@
 const safety = require("./safety");
 const { send } = require("./util");
 const { isOn } = require("./toggle");
-const TZ = "Africa/Tunis", MAX_THREADS = 50, GRACE_MIN = 6, PER_SLOT = 2;
+const TZ = "Africa/Tunis", MAX_THREADS = 50, GRACE_MIN = 0, PER_SLOT = 2;
 const L = "━━━━━━━━━━━━━━━━━━";
 
 // الأوقات (ساعة:دقيقة) ونوع كل موعد. day: 5 = الجمعة فقط
@@ -140,7 +140,7 @@ function start(api, store) {
             store.set("adhkar:done:" + s.id, now.date); store.flush().catch(() => {}); // نسجّل ونحفظ فورًا قبل الإرسال حتى لا يتكرر عند إعادة التشغيل
             run(api, store, s, now).catch(e => console.error("[أذكار]", e && e.message));
         } catch (e) { console.error("[أذكار]", e && e.message); }
-    }, 60 * 1000);
+    }, 15 * 1000); // فحص كل 15 ثانية كي لا تضيع الدقيقة المحددة؛ والتسجيل اليومي يمنع التكرار
     console.log("[أذكار] المجدول يعمل: " + SLOTS.map(s => s.id + "@" + String(s.h).padStart(2, "0") + ":" + String(s.m).padStart(2, "0")).join(" ") + " (توقيت تونس)");
 }
 
