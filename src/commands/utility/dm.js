@@ -7,7 +7,8 @@ module.exports = {
         if (ctx.isOwner && /^\d{8,}$/.test(ctx.args[0] || "")) { to = ctx.args[0]; text = ctx.args.slice(1).join(" "); }
         const body = "🌸 أهلًا " + (await ctx.nameOf(to)) + "، هذه آيلا في الخاص" + (text ? "\n━━━━━━━━━━━━━━━━━━\n" + text : "\n💬 اكتب لي هنا أي شيء أو «اوامر» لقائمة الأوامر.");
         const ok = await send(ctx.api, body, to);
+        console.log("[خاص] إلى " + to + " ←", ok ? JSON.stringify(ok).slice(0, 200) : "فشل");
         if (!ok) return ctx.reply("⚠️ تعذّر الإرسال في الخاص.\n↳ أرسل لي رسالة في الخاص أولًا (قد تكون في «طلبات الرسائل») ثم أعد الأمر.");
-        if (ctx.event.isGroup) return ctx.reply("📩 أرسلت لك في الخاص، تفقّد المحادثة (وإن لم تجدها فتفقّد «طلبات الرسائل»).");
+        if (ctx.event.isGroup) return ctx.reply("📩 قبل فيسبوك الإرسال لك في الخاص.\n↳ إن لم تظهر: افتح ماسنجر ← الإعدادات ← «طلبات الرسائل» ← «الرسائل غير المرغوب فيها»، وأرسل لي أنت رسالة أولًا.");
     }
 };
