@@ -1,4 +1,4 @@
-// الرد على قائمة "اوامر" برقم الفئة أو اسمها (أو "رجوع"). لكل رسالة قائمة صاحبها فقط.
+// الرد على قائمة "اوامر" برقم الفئة أو اسمها (أو "رجوع"). يرد عليها أي عضو، وبلا رسائل تنبيه مزعجة (الاختيار الخاطئ يُتجاهل بصمت).
 const menu = require("../lib/menu");
 const ui = require("../lib/ui");
 const { send } = require("../lib/util");
@@ -16,14 +16,13 @@ module.exports = {
         const body = String(e.body || "").trim();
         if (!body) return false;
         const reply = t => send(ctx.api, ui.withHeader(t, "utility"), e.threadID, e.messageID);
-        if (String(e.senderID) !== m.author) { await reply("⚠️ هذه ليست قائمتك\n↳ اكتب " + ctx.prefix + "اوامر لفتح قائمة خاصة بك"); return true; }
         const q = norm(menu.digits(body));
         let out;
         if (/^(رجوع|back|0)$/.test(q)) out = menu.mainMenu();
         else {
             const cat = menu.find(body);
-            if (!cat) out = "✦━━━━ ◈ آيلا ◈ ━━━━✦\n      ⟡ تنبيه ⟡\n✦━━━━━━━━━━━━━━━━━━✦\n⚠️ الاختيار غير صحيح\n↳ رُدّ برقم الفئة من ❶ إلى ❺\n↳ أو اكتب اسم الفئة\n✦━━━━━━━━━━━━━━━━━━✦";
-            else out = menu.categoryMenu(cat, menu.namesOf(ctx.loader, cat.id));
+            if (!cat) return false;                                   // اختيار غير معروف: نتجاهله بصمت
+            out = cat.id === "all" ? menu.allMenu(ctx.loader, ctx.perms.isOwner(e.senderID)) : menu.categoryMenu(cat, menu.namesOf(ctx.loader, cat.id));
         }
         const info = await reply(out);
         const id = info && (info.messageID || info.messageId);
