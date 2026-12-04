@@ -22,4 +22,17 @@ async function search(query, limit) {
     for (let i = out.length - 1; i > 0; i--) { const k = Math.floor(Math.random() * (i + 1)); [out[i], out[k]] = [out[k], out[i]]; }
     return out.slice(0, limit);
 }
-module.exports = { search };
+// يجلب n صورة جديدة (غير الموجودة في seen) ويحدّث seen
+async function more(q, n, seen) {
+    const img = require("./img");
+    const rows = await module.exports.search(q, 30);
+    const bufs = [];
+    for (const r of rows) {
+        if (bufs.length >= n) break;
+        const k = r.id || r.url;
+        if (seen.has(k)) continue;
+        try { bufs.push(await img.fetchBuf(r.url, 15000)); seen.add(k); } catch (e) { /* التالي */ }
+    }
+    return { bufs, seen, rawCount: rows.length };
+}
+module.exports = { search, more };

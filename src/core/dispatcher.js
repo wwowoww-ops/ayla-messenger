@@ -150,7 +150,7 @@ function dispatch(api, event) {
     if (!event) return;
     const t = event.type;
     if (t === "message" || t === "message_reply") return handleMessage(api, event).catch(e => console.error("[dispatch]", e && e.message));
-    if (t === "event" || t === "message_unsend") return handleEventType(api, event).catch(e => console.error("[dispatch event]", e && e.message));
+    if (t === "event" || t === "message_unsend" || t === "message_reaction") return handleEventType(api, event).catch(e => console.error("[dispatch event]", e && e.message));
 }
 
 module.exports = { dispatch, makeCtx, prefixOf };
