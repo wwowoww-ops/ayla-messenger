@@ -26,6 +26,7 @@ module.exports = {
                 "\n" + L + "\n📜 اكتبوا «" + p + "اوامر» لتشوفوا قائمة الأوامر\n💬 ناديوني «آيلا» أو ردّوا على رسالتي وأتكلم معكم\n🛡️ لإدارة أفضل اجعلوني أدمن في المجموعة\n" + L + "\n✨ سعيدة بوجودي معكم!");
         }
         // تجميع: كل عضو جديد يمدّ الانتظار 5 ثوان (حتى 30 ثانية من أول دخول) ثم رسالة ترحيب واحدة للجميع
+        for (const x of added) recent.set("seen:" + threadID + ":" + x.userFbId, Date.now()); // يستعملها حدث المغادرة لتأكيد أن الإعادة نجحت
         const skip = x => { const k = "restored:" + threadID + ":" + x; const t = recent.get(k); return t && Date.now() - t < 60000; };
         let b = batch.get(threadID);
         if (!b) { b = { members: new Map(), first: Date.now(), timer: null }; batch.set(threadID, b); }
