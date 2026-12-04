@@ -73,7 +73,20 @@ const zawjini = {
         const info = await ctx.api.getThreadInfo(String(ctx.event.threadID)).catch(() => null);
         const pool = ((info && info.participantIDs) || []).map(String).filter(id => id !== me && id !== botId && !ctx.store.get("marry:" + id));
         if (!pool.length) return ctx.reply("😔 ما لقيت أحدًا متاحًا للزواج في هذه المجموعة (الكل متزوج أو لا يوجد أعضاء كفاية).");
-        const pid = pick(pool), pname = await ctx.nameOf(pid), myName = await ctx.nameOf(me);
+        // القاعدة: الذكر يُزوَّج بأنثى والعكس. نفضّل الجنس المقابل المعروف، وإن لم يوجد فمن جنسه غير ظاهر، وإلا نعتذر
+        const myG = await guessGender(ctx.api, me);
+        let cand = pool;
+        if (myG) {
+            const want = myG === "ذكر" ? "أنثى" : "ذكر", sample = [...pool].sort(() => Math.random() - 0.5).slice(0, 60), known = [], unknown = [];
+            let infos = {}; try { infos = (await ctx.api.getUserInfo(sample)) || {}; } catch (e) { /* نعتبرهم مجهولين */ }
+            for (const id of sample) {
+                const v = infos[id] && infos[id].gender, g = /^female$|^1$/i.test(String(v)) ? "أنثى" : /^male$|^2$/i.test(String(v)) ? "ذكر" : "";
+                (g === want ? known : g ? [] : unknown).push(id);
+            }
+            cand = known.length ? known : unknown;
+            if (!cand.length) return ctx.reply("😔 ما لقيت " + (want === "أنثى" ? "بنتًا" : "شابًا") + " متاحًا للزواج في هذه المجموعة الآن.");
+        }
+        const pid = pick(cand), pname = await ctx.nameOf(pid), myName = await ctx.nameOf(me);
         const pct = 50 + Math.floor(Math.random() * 51); // 50–100 كما في Hina
         const at = Date.now();
         ctx.store.set("marry:" + me, { spouse: pid, name: pname, at });
