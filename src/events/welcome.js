@@ -54,7 +54,7 @@ async function flush(ctx, threadID, list) {
     const msg = ctx.mention(["🌸 " + hi, ...names, "\n" + L + "\n🏡 " + nwr + " مجموعة «" + gname + "»" + (count ? "\n👥 عدد الأعضاء الآن: " + count : "") +
         "\n" + L + "\n" + tip + "\n📜 اكتبوا «" + p + "اوامر» لقائمة الأوامر\n" + L + rulesText + "\n" + wish]);
     try {
-        const png = await require("../lib/welcomecard").welcomeCard(api, members, gname);
+        const png = await require("../lib/welcomecard").welcomeCard(api, members, gname, { count, g });
         const r = await require("../lib/img").sendImage(api, png, msg.body, threadID, undefined, msg.mentions);
         if (r) return;
     } catch (e) { console.error("[ترحيب] فشلت الصورة، أرسل نصًا:", e && e.message); }
