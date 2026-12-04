@@ -147,10 +147,8 @@ const dual2 = Object.assign({}, classic.dual, {
     slap: tryFirst(async a => { const b = upload("slap"); return b ? card(1000, 600, `<image href="data:image/png;base64,${(await sharp(b).resize(1000, 600, { fit: "cover" }).png().toBuffer()).toString("base64")}" width="1000" height="600"/>`, [{ buf: a[0], size: 300, x: 250, y: 330 }, { buf: a[1], size: 300, x: 750, y: 330 }], "") : null; }, classic.dual.slap)
 });
 // زوجيني: النسبة تُطبع في منتصف القلب (425,239) مثل Hina
-async function zawjiniCard(a, pct) {
-    const txt = `<text x="425" y="250" text-anchor="middle" font-family="${F}" font-size="38" font-weight="bold" fill="#fff" stroke="#000" stroke-width="1.2" stroke-opacity=".5">${pct}%</text>`;
-    let r = null;
-    try { r = await onTemplate("zawjini", a, txt); } catch (e) { r = null; }
-    return r || neon.marry(a, pct);
+async function zawjiniCard(a, pct) { // نيون كامل، والنسبة داخل القلب في المنتصف
+    try { return await require("./zawjinicard").zawjiniCard(a, pct); }
+    catch (e) { console.error("[زوجيني] فشل القالب النيوني، سأستعمل الاحتياطي:", e && e.message); return neon.marry(a, pct); }
 }
 module.exports = { single: single2, dual: dual2, zawjiniCard, compat: neon.compat };
