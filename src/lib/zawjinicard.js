@@ -4,14 +4,14 @@ const { hue } = require("./neon");
 const F = "DejaVu Sans, sans-serif";
 const hsl = (h, l, s) => `hsl(${((h % 360) + 360) % 360},${s || 100}%,${l}%)`;
 async function zawjiniCard(a, pct) {
-    const W = 1000, H = 600, h1 = hue(pct), h2 = h1 + 55, c = hsl(h1, 62), c2 = hsl(h2, 66);
+    const W = 1000, H = 600, h1 = hue(pct), h2 = h1 + 55, c = hsl(h1, 56), c2 = hsl(h2, 58);
     const heart = "M500 480 C380 390 300 330 300 250 C300 195 342 160 392 160 C436 160 475 186 500 225 C525 186 564 160 608 160 C658 160 700 195 700 250 C700 330 620 390 500 480 Z";
     const stripes = [0, 1, 2, 3, 4, 5].map(i => `<rect x="${-160 + i * 210}" y="-30" width="50" height="${H + 100}" fill="#fff" opacity="${0.05 + (i % 3) * 0.025}" transform="rotate(16 500 300)"/>`).join("");
     const stars = Array.from({ length: 36 }, (_, i) => `<circle cx="${(i * 241 + 30) % W}" cy="${(i * 137 + 20) % H}" r="${1.5 + (i % 4)}" fill="#fff" opacity="${0.35 + (i % 5) * 0.12}"/>`).join("");
     const bg = `<defs>
-<linearGradient id="g0" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${hsl(h1, 38, 95)}"/><stop offset="1" stop-color="${hsl(h2, 40, 95)}"/></linearGradient>
-<radialGradient id="hb"><stop offset="0" stop-color="${hsl(h1, 70)}" stop-opacity=".95"/><stop offset="1" stop-color="${hsl(h1, 55)}" stop-opacity="0"/></radialGradient>
-<radialGradient id="hf" cx=".5" cy=".35" r=".8"><stop offset="0" stop-color="${hsl(h1, 68)}"/><stop offset="1" stop-color="${hsl(h1, 45, 95)}"/></radialGradient>
+<linearGradient id="g0" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${hsl(h1, 26, 100)}"/><stop offset="1" stop-color="${hsl(h2, 24, 100)}"/></linearGradient>
+<radialGradient id="hb"><stop offset="0" stop-color="${hsl(h1, 55)}" stop-opacity=".9"/><stop offset="1" stop-color="${hsl(h1, 40)}" stop-opacity="0"/></radialGradient>
+<radialGradient id="hf" cx=".5" cy=".35" r=".8"><stop offset="0" stop-color="${hsl(h1, 56)}"/><stop offset="1" stop-color="${hsl(h1, 36, 100)}"/></radialGradient>
 <linearGradient id="ln" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="${hsl(h1, 72)}"/><stop offset="1" stop-color="${hsl(h2, 72)}"/></linearGradient>
 <filter id="gl" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="7" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>
 <rect width="${W}" height="${H}" fill="url(#g0)"/>${stripes}<circle cx="500" cy="300" r="330" fill="url(#hb)"/>${stars}

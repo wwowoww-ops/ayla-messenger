@@ -45,8 +45,15 @@ async function flush(ctx, threadID, list) {
     for (const [id, nm] of list) members.push({ id, name: nm || (await ctx.nameOf(id)).split(" ")[0] || "عضو" });
     const rules = store.get("rules:" + threadID), rulesText = rules && rules.text ? "\n📜 قوانين المجموعة:\n" + rules.text + "\n" + L : "";
     const names = members.flatMap((x, i) => (i ? ["، "] : []).concat([{ id: x.id, name: x.name }]));
-    const msg = ctx.mention(["🌸 أهلًا وسهلًا ", ...names, "\n" + L + "\n🏡 نورتم مجموعة «" + gname + "»" + (count ? "\n👥 عدد الأعضاء الآن: " + count : "") +
-        "\n" + L + "\n📌 تعرّفوا على بعض والتزموا بالاحترام المتبادل\n📜 اكتبوا «" + p + "اوامر» لقائمة الأوامر\n" + L + rulesText + "\n💞 نتمنى لكم وقتًا ممتعًا معنا!"]);
+    const n = members.length;
+    const g = n === 1 ? await require("../lib/gender").guessGender(api, members[0].id) : "";
+    const hi = n === 1 ? (g === "أنثى" ? "أهلًا بكِ " : "أهلًا بك ") : n === 2 ? "أهلًا بكما " : "أهلًا وسهلًا بكم ";
+    const nwr = n === 1 ? (g === "أنثى" ? "نوّرتِ" : "نوّرتَ") : n === 2 ? "نوّرتما" : "نوّرتم";
+    const tip = n === 1 ? "📌 تعرّف على الأعضاء والتزم بالاحترام المتبادل" : "📌 تعرّفوا على بعض والتزموا بالاحترام المتبادل";
+    const wish = n === 1 ? "💞 نتمنى لك وقتًا ممتعًا معنا!" : "💞 نتمنى لكم وقتًا ممتعًا معنا!";
+    const names = members.flatMap((x, i) => (i ? ["، "] : []).concat([{ id: x.id, name: x.name }]));
+    const msg = ctx.mention(["🌸 " + hi, ...names, "\n" + L + "\n🏡 " + nwr + " مجموعة «" + gname + "»" + (count ? "\n👥 عدد الأعضاء الآن: " + count : "") +
+        "\n" + L + "\n" + tip + "\n📜 اكتبوا «" + p + "اوامر» لقائمة الأوامر\n" + L + rulesText + "\n" + wish]);
     try {
         const png = await require("../lib/welcomecard").welcomeCard(api, members, gname);
         const r = await require("../lib/img").sendImage(api, png, msg.body, threadID, undefined, msg.mentions);
