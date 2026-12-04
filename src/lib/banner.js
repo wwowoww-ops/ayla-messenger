@@ -3,6 +3,8 @@ const sharp = require("sharp");
 let cache = null;
 module.exports = async function banner() {
     if (cache) return cache;
+    // الصورة الرسمية لقائمة الأوامر (محفوظة داخل المستودع). إن فُقدت نرسم البانر الاحتياطي أدناه
+    try { cache = await sharp(require("path").join(__dirname, "..", "..", "assets", "templates", "menu.jpg")).png().toBuffer(); return cache; } catch (e) { /* احتياطي */ }
     const F = "DejaVu Sans, sans-serif";
     const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="900" height="420">
 <defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3b1d6e"/><stop offset=".55" stop-color="#7b3fb8"/><stop offset="1" stop-color="#d36ac2"/></linearGradient>
