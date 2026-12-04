@@ -44,7 +44,6 @@ async function flush(ctx, threadID, list) {
     const members = [];
     for (const [id, nm] of list) members.push({ id, name: nm || (await ctx.nameOf(id)).split(" ")[0] || "عضو" });
     const rules = store.get("rules:" + threadID), rulesText = rules && rules.text ? "\n📜 قوانين المجموعة:\n" + rules.text + "\n" + L : "";
-    const names = members.flatMap((x, i) => (i ? ["، "] : []).concat([{ id: x.id, name: x.name }]));
     const n = members.length;
     const g = n === 1 ? await require("../lib/gender").guessGender(api, members[0].id) : "";
     const hi = n === 1 ? (g === "أنثى" ? "أهلًا بكِ " : "أهلًا بك ") : n === 2 ? "أهلًا بكما " : "أهلًا وسهلًا بكم ";
