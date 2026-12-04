@@ -92,4 +92,20 @@ async function sendImage(api, buf, body, threadID, replyTo, mentions) {
     } finally { fs.unlink(file, () => {}); }
 }
 
-module.exports = { avatar, circle, card, sendImage, esc, fetchBuf, placeholder };
+// عدة صور في رسالة واحدة (مرفقات متعددة)
+async function sendImages(api, bufs, body, threadID, replyTo) {
+    const files = bufs.map((b, i) => { const f = path.join(os.tmpdir(), "ayla_" + Date.now() + "_" + i + "_" + Math.floor(Math.random() * 1e6) + ".jpg"); fs.writeFileSync(f, b); return f; });
+    try {
+        return await safety.schedule(threadID, body || "[images]", () => new Promise(resolve => {
+            const msg = { body: body || "", attachment: files.map(f => { const s = fs.createReadStream(f); s.on("error", () => {}); return s; }) };
+            let done = false; const fin = v => { if (!done) { done = true; resolve(v); } };
+            const t = setTimeout(() => fin(null), 60000);
+            try {
+                const r = api.sendMessage(msg, String(threadID), (e, info) => { clearTimeout(t); fin(e ? null : info); }, replyTo);
+                if (r && typeof r.then === "function") r.then(v => { clearTimeout(t); fin(v); }, () => { clearTimeout(t); fin(null); });
+            } catch (e) { clearTimeout(t); fin(null); }
+        }), safety.typingDelay(body));
+    } finally { files.forEach(f => fs.unlink(f, () => {})); }
+}
+
+module.exports = { avatar, circle, card, sendImage, sendImages, esc, fetchBuf, placeholder };
