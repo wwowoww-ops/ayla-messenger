@@ -20,7 +20,7 @@ async function zawjiniCard(a, pct) {
     const over = `<circle cx="190" cy="320" r="123" fill="none" stroke="${c}" stroke-width="9" filter="url(#gl)"/><circle cx="810" cy="320" r="123" fill="none" stroke="${c2}" stroke-width="9" filter="url(#gl)"/>
 <g transform="translate(500 320) scale(.68) translate(-500 -320)"><path d="${heart}" fill="${hsl(h1, 62)}" opacity=".55" filter="url(#gl)"/>
 <path d="${heart}" fill="url(#hf)" stroke="#fff" stroke-width="7" filter="url(#gl)"/></g>
-<text x="500" y="316" dominant-baseline="central" text-anchor="middle" font-family="${F}" font-size="54" font-weight="bold" fill="#fff" stroke="${hsl(h1, 40)}" stroke-width="3" paint-order="stroke" filter="url(#gl)">${pct}%</text>
+<text x="500" y="344" text-anchor="middle" font-family="${F}" font-size="54" font-weight="bold" fill="#fff" stroke="${hsl(h1, 40)}" stroke-width="3" paint-order="stroke" filter="url(#gl)">${pct}%</text>
 <text x="500" y="100" text-anchor="middle" font-family="${F}" font-size="68" font-weight="bold" fill="#fff" stroke="${hsl(h1, 55)}" stroke-width="3" paint-order="stroke" filter="url(#gl)">تم الزواج</text>
 <text x="500" y="552" text-anchor="middle" font-family="${F}" font-size="40" font-weight="bold" fill="#fff" filter="url(#gl)">ألف مبروك!</text>`;
     return img.card(W, H, bg, [{ buf: a[0], size: 230, x: 190, y: 320, ring: 8, ringColor: "#fff" }, { buf: a[1], size: 230, x: 810, y: 320, ring: 8, ringColor: "#fff" }], over);
