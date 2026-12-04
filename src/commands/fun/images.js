@@ -2,8 +2,16 @@
 const img = require("../../lib/img");
 const { single, dual, zawjiniCard } = require("../../lib/cards");
 const { pick } = require("../../lib/util");
+const { guessGender } = require("../../lib/gender");
 const FOOT = "\n✦ المطور: أبو هريرة";
 
+// ترتيب الصورتين: الذكر في المكان الأول والأنثى في الثاني. إن تشابه الجنسان أو جُهل: المرسل هو الأول (الذكر). يرجع true إن وجب العكس
+async function swapByGender(api, meId, otherId) {
+    const [gm, go] = await Promise.all([guessGender(api, meId), guessGender(api, otherId)]);
+    if (gm === "أنثى" && go !== "أنثى") return true;      // أنا أنثى والآخر ذكر أو مجهول
+    if (gm === "" && go === "ذكر") return true;           // جنسي مجهول والآخر ذكر
+    return false;                                         // ذكر+أنثى، أو متشابهان: المرسل أول
+}
 async function who(ctx) { // المستهدف إن وُجد وإلا المرسل نفسه
     const t = await ctx.target();
     if (t) return t;
@@ -27,7 +35,7 @@ const mk = (name, aliases, key, intro, lines, opts) => ({
 });
 
 // ثنائي: صورة + نص مفصّل فيه منشن للطرفين. action اختياري قبل الإرسال: يعيد نصًا إضافيًا أو false للإلغاء
-const mk2 = (name, aliases, key, intro, lines, action) => ({
+const mk2 = (name, aliases, key, intro, lines, action, byGender) => ({
     name, aliases, level: 0, category: "pic", scope: "group", cooldown: 12,
     description: name + " مع شخص (بصورة)", usage: name + " @منشن | بالرد",
     async run(ctx) {
@@ -39,7 +47,7 @@ const mk2 = (name, aliases, key, intro, lines, action) => ({
         if (action) { const r = await action(ctx, me, t); if (r === false) return; extra = r || ""; }
         const myName = await ctx.nameOf(me);
         const [a, b] = await Promise.all([img.avatar(ctx.api, me, myName, 400), img.avatar(ctx.api, t.id, t.name, 400)]);
-        const buf = await dual[key]([a, b]);
+        const buf = await dual[key]((byGender && await swapByGender(ctx.api, me, t.id)) ? [b, a] : [a, b]);
         const m = ctx.mention([intro + "\n👤 ", { id: me, name: myName }, "\n💞 ", { id: t.id, name: t.name }, "\n" + pick(lines) + extra + FOOT]);
         return out(ctx, buf, m);
     }
@@ -73,7 +81,7 @@ const zawjini = {
         const [a, b] = await Promise.all([img.avatar(ctx.api, me, myName, 400), img.avatar(ctx.api, pid, pname, 400)]);
         const intro = pick(["ألف مبروك الزواج!", "تم الزواج! أصبحا زوجين!", "مبارك للعروسين!", "زواج سعيد!"]);
         const m = ctx.mention([intro + "\n👤 ", { id: me, name: myName }, "\n💍 ", { id: pid, name: pname }, "\n❤️ نسبة التوافق:\n" + pct + "%\n" + LOVE(pct) + FOOT]);
-        return out(ctx, await zawjiniCard([a, b], pct), m);
+        return out(ctx, await zawjiniCard((await swapByGender(ctx.api, me, pid)) ? [b, a] : [a, b], pct), m);
     }
 };
 
@@ -87,10 +95,10 @@ module.exports = [
     mk("ملكة", ["queen"], "king", "👸 تتويج ملكي!", ["🏰 فلتحيا الملكة!", "💎 تاج المجموعة صار لها"], { queen: true }),
     mk("عملة", ["coin"], "coin", "🪙 صدرت عملة تذكارية!", ["💰 نادرة جدًا، لا تُقدَّر بثمن", "✨ طبعة محدودة لأسطورة واحدة"]),
     mk("مجلة", ["غلاف", "magazine"], "magazine", "📰 على غلاف المجلة هذا الشهر!", ["📸 جلسة تصوير حصرية", "🌟 حوار شيّق في الداخل"]),
-    mk2("زواج", ["تزوج", "marry"], "marry", "💍 طلب زواج وتم القبول!", ["الله يتمم لكم على خير 🌸", "بالرفاء والبنين 💖", "عقبال الأولاد 😄"], marryAction),
+    mk2("زواج", ["تزوج", "marry"], "marry", "💍 طلب زواج وتم القبول!", ["الله يتمم لكم على خير 🌸", "بالرفاء والبنين 💖", "عقبال الأولاد 😄"], marryAction, true),
     zawjini,
-    mk2("حضن", ["عناق", "hug"], "hug", "🤗 حضن دافئ!", ["حضن طويل يطرد كل الهموم 🌸", "أحيانًا الحضن أحسن علاج 💖"]),
-    mk2("بوسة", ["قبلة", "kiss"], "kiss", "😘 بوسة حلوة!", ["بوسة على الجبين 🌸", "بوسة خجولة 💖"]),
+    mk2("حضن", ["عناق", "hug"], "hug", "🤗 حضن دافئ!", ["حضن طويل يطرد كل الهموم 🌸", "أحيانًا الحضن أحسن علاج 💖"], null, true),
+    mk2("بوسة", ["قبلة", "kiss"], "kiss", "😘 بوسة حلوة!", ["بوسة على الجبين 🌸", "بوسة خجولة 💖"], null, true),
     mk2("صداقة", ["صديق", "friend"], "friend", "🤝 صداقة جديدة!", ["صداقة للأبد 💙", "أفضل صديقين في المجموعة 🌟"]),
     mk2("مواجهة", ["vs", "تحدي"], "vs", "⚔️ مواجهة نارية!", ["من سيفوز يا ترى؟ 🔥", "جولة لا تُنسى 🥊"]),
     mk2("صفع", ["صفعة", "slap"], "slap", "👋 صفعة مدوية!", ["على سبيل المزح فقط 😅", "طراااخ! سمعها الجيران 💥"])
