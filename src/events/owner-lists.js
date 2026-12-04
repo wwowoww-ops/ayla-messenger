@@ -10,7 +10,7 @@ module.exports = {
         const e = ctx.event, rep = e.messageReply;
         if (!rep || !rep.messageID) return false;
         const m = OL.get(rep.messageID);
-        if (!m) return false;
+        if (!m || m.kind === "joinreq") return false;
         if (String(e.senderID) !== m.author || !ctx.perms.isOwner(e.senderID)) return false;
         const body = String(e.body || "").replace(/[٠-٩]/g, d => "٠١٢٣٤٥٦٧٨٩".indexOf(d)).trim();
         if (!body) return false;
