@@ -1,37 +1,53 @@
-// تصميم نيوني: احتياطي لأمر زواج + قالب أمر توافق (يتغير لونه مع النسبة). النصوص عربية.
-const { card, esc } = require("./img");
-const F = "DejaVu Sans, Arial, sans-serif";
-const NEON = { pink: "#ff2ea6", cyan: "#19f2ff", purple: "#a64bff", yellow: "#ffe94a", green: "#39ff88", red: "#ff3b5c", orange: "#ff9a2e" };
+// صورة ترحيب نيونية: بروفايلات دائرية بتوهّج نيون، لون كل شخص من معرّفه، وتصغر الصور كلما زاد العدد
+const img = require("./img");
+const { hash } = require("./util");
+// معيار اللون: ثمانية ألوان نيون ثابتة، ونختار منها بـ hash(معرّف الشخص) % 8 — فيبقى لون كل شخص ثابتًا دائمًا ويختلف عن غيره غالبًا
+const NEON = ["#00f5ff", "#ff2bd6", "#39ff14", "#ffe600", "#ff6a00", "#9d4dff", "#ff3860", "#00ffa3"];
+const colorOf = id => NEON[hash(String(id)) % NEON.length];
+const esc = img.esc;
 
-const defs = `<defs><filter id="glow" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="6" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter><filter id="soft" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="14"/></filter><radialGradient id="bgr" cx=".5" cy=".45" r=".8"><stop offset="0" stop-color="#2a0f55"/><stop offset="1" stop-color="#07031a"/></radialGradient></defs>`;
-const bg = (w, h) => `${defs}<rect width="${w}" height="${h}" fill="url(#bgr)"/>${grid(w, h)}`;
-const grid = (w, h) => { let o = '<g stroke="#a64bff" stroke-opacity=".12" stroke-width="2">'; for (let x = 0; x <= w; x += 50) o += `<line x1="${x}" y1="0" x2="${x}" y2="${h}"/>`; for (let y = 0; y <= h; y += 50) o += `<line x1="0" y1="${y}" x2="${w}" y2="${y}"/>`; return o + "</g>"; };
-const t = (x, y, s, size, c, w) => `<text x="${x}" y="${y}" text-anchor="middle" font-family="${F}" font-size="${size}" font-weight="${w || "bold"}" fill="${c}" filter="url(#glow)">${esc(s)}</text>`;
-const frame = (x, y, w, h, c, r) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r || 18}" fill="none" stroke="${c}" stroke-width="7" filter="url(#glow)"/>`;
-const ring = (x, y, r, c) => `<circle cx="${x}" cy="${y}" r="${r}" fill="none" stroke="${c}" stroke-width="8" filter="url(#glow)"/>`;
-const heart = (x, y, s, c) => `<text x="${x}" y="${y}" text-anchor="middle" font-size="${s}" fill="${c}" font-family="${F}" filter="url(#glow)">♥</text>`;
-const sparks = (n, w, h, c) => { let o = ""; for (let i = 0; i < n; i++) o += `<circle cx="${(i * 197) % w}" cy="${(i * 113) % h}" r="${2 + i % 4}" fill="${c}" opacity=".7"/>`; return o; };
-
-
-function marry(a, pct) {
-    const accent = NEON.pink;
-    return card(1000, 600, bg(1000, 600) + frame(10, 10, 980, 580, accent, 26) + sparks(30, 1000, 600, NEON.pink),
-        [{ buf: a[0], size: 300, x: 250, y: 330, ring: 8, ringColor: accent }, { buf: a[1], size: 300, x: 750, y: 330, ring: 8, ringColor: accent }],
-        t(500, 100, "تم الزواج", 70, NEON.pink) + heart(500, 430, 210, NEON.pink) + (pct != null ? t(500, 385, pct + "%", 42, "#fff") : "") + t(500, 545, "ألف مبروك!", 42, NEON.cyan, "normal"));
+function layout(n) {
+    // يرجع {size, rows:[عدد في كل صف]} حسب العدد
+    if (n === 1) return { size: 270, rows: [1] };
+    if (n === 2) return { size: 230, rows: [2] };
+    if (n === 3) return { size: 200, rows: [3] };
+    if (n === 4) return { size: 170, rows: [4] };
+    if (n <= 6) return { size: 150, rows: [3, n - 3] };
+    return { size: 125, rows: [4, Math.min(4, n - 4)] };
 }
 
-// لون القالب يتدرّج مع النسبة: 0% أزرق بارد ← بنفسجي ← أصفر/برتقالي ← 100% أحمر/وردي حار
-const hue = pct => Math.round(220 - Math.max(0, Math.min(100, pct)) * 2.2);
-const hsl = (h, l) => `hsl(${(h + 360) % 360},100%,${l || 60}%)`;
-function compat(a, pct) {
-    const h = hue(pct), c = hsl(h), c2 = hsl(h + 40, 65), dark = `hsl(${h},70%,7%)`, mid = `hsl(${h},60%,18%)`;
-    const bgx = `${defs}<defs><radialGradient id="cg" cx=".5" cy=".45" r=".8"><stop offset="0" stop-color="${mid}"/><stop offset="1" stop-color="${dark}"/></radialGradient></defs><rect width="1000" height="600" fill="url(#cg)"/><g stroke="${c}" stroke-opacity=".14" stroke-width="2">${[...Array(21)].map((_, i) => `<line x1="${i * 50}" y1="0" x2="${i * 50}" y2="600"/>`).join("")}${[...Array(13)].map((_, i) => `<line x1="0" y1="${i * 50}" x2="1000" y2="${i * 50}"/>`).join("")}</g>`;
-    // قوس تقدّم حول الرقم
-    const R = 95, C = 2 * Math.PI * R, dash = C * Math.max(0, Math.min(100, pct)) / 100;
-    const arc = `<circle cx="500" cy="330" r="${R}" fill="none" stroke="${c}" stroke-opacity=".2" stroke-width="14"/><circle cx="500" cy="330" r="${R}" fill="none" stroke="${c}" stroke-width="14" stroke-linecap="round" stroke-dasharray="${dash} ${C}" transform="rotate(-90 500 330)" filter="url(#glow)"/>`;
-    const over = frame(10, 10, 980, 580, c, 26) + sparks(26, 1000, 600, c2) + arc +
-        t(500, 90, "مقياس الحب", 60, c) + t(500, 350, pct + "%", 56, "#fff") +
-        t(500, 555, pct >= 80 ? "توأم الروح!" : pct >= 60 ? "توافق رائع" : pct >= 40 ? "ربما..." : pct >= 20 ? "مجرد أصدقاء" : "لا أمل", 40, c2, "normal");
-    return card(1000, 600, bgx, [{ buf: a[0], size: 270, x: 200, y: 330, ring: 8, ringColor: c }, { buf: a[1], size: 270, x: 800, y: 330, ring: 8, ringColor: c }], over);
+// members: [{id, name}] ، api لجلب الصور ، gname اسم المجموعة
+async function welcomeCard(api, members, gname) {
+    const W = 900, shown = members.slice(0, 8), extra = members.length - shown.length;
+    const lay = layout(shown.length), S = lay.size, gap = Math.round(S * 0.28);
+    const rowsN = lay.rows.length, rowH = S + 70;
+    const H = Math.max(470, 190 + rowsN * rowH + 70);
+    // لون كل شخص من معرّفه، وإن تصادف مع لون شخص آخر في نفس الصورة ننتقل لأقرب لون حر
+    const used = new Set(), col = new Map();
+    for (const m of shown) { let i = hash(String(m.id)) % NEON.length; for (let k = 0; k < NEON.length && used.has(i); k++) i = (i + 1) % NEON.length; used.add(i); col.set(m.id, NEON[i]); }
+    const lead = col.get(shown[0].id), lead2 = shown[1] ? col.get(shown[1].id) : lead;
+    const pos = []; let idx = 0, y = 215 + S / 2;
+    for (const cnt of lay.rows) {
+        const rowW = cnt * S + (cnt - 1) * gap, x0 = (W - rowW) / 2 + S / 2;
+        for (let i = 0; i < cnt && idx < shown.length; i++, idx++) pos.push({ m: shown[idx], x: x0 + i * (S + gap), y, c: col.get(shown[idx].id) });
+        y += rowH;
+    }
+    // الخلفية: داكنة + توهّج لكل شخص + إطار نيون
+    const glow = pos.map(p => `<circle cx="${p.x}" cy="${p.y}" r="${S / 2 + 10}" fill="none" stroke="${p.c}" stroke-width="10" filter="url(#b)" opacity=".95"/>`).join("");
+    const bg = `<defs><filter id="b" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="9"/></filter><filter id="b2" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="4"/></filter>
+<linearGradient id="bgg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#07030f"/><stop offset="1" stop-color="#150a26"/></linearGradient>
+<linearGradient id="ln" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="${lead}"/><stop offset="1" stop-color="${lead2}"/></linearGradient></defs>
+<rect width="${W}" height="${H}" fill="url(#bgg)"/>
+<rect x="22" y="22" width="${W - 44}" height="${H - 44}" rx="30" fill="none" stroke="url(#ln)" stroke-width="7" filter="url(#b2)"/>
+<rect x="22" y="22" width="${W - 44}" height="${H - 44}" rx="30" fill="none" stroke="url(#ln)" stroke-width="3"/>${glow}`;
+    const names = shown.map(m => m.name).join("  •  ") + (extra > 0 ? "  +" + extra : "");
+    const F = "DejaVu Sans, sans-serif";
+    const over = `<text x="${W / 2}" y="105" text-anchor="middle" font-family="${F}" font-size="68" font-weight="bold" fill="${lead}" filter="url(#b2)" opacity=".9">مرحبًا بكم</text>
+<text x="${W / 2}" y="105" text-anchor="middle" font-family="${F}" font-size="68" font-weight="bold" fill="#fff">مرحبًا بكم</text>
+<text x="${W / 2}" y="160" text-anchor="middle" font-family="${F}" font-size="30" fill="${lead2}">${esc(String(gname || "").slice(0, 34))}</text>
+${pos.map(p => `<text x="${p.x}" y="${p.y + S / 2 + 42}" text-anchor="middle" font-family="${F}" font-size="${shown.length > 4 ? 22 : 28}" font-weight="bold" fill="${p.c}">${esc(String(p.m.name).slice(0, 14))}</text>`).join("")}`;
+    const avs = [];
+    for (const p of pos) avs.push({ buf: await img.avatar(api, p.m.id, p.m.name, 400), size: S - 14, x: p.x, y: p.y, ring: 7, ringColor: p.c });
+    return img.card(W, H, bg, avs, over);
 }
-module.exports = { marry, compat, hue };
+module.exports = { welcomeCard, colorOf, NEON };
