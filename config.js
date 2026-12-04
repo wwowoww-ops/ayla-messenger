@@ -7,7 +7,7 @@ module.exports = {
     owners: ["61596628293899","61596628635640"],
 
     // مفتاح مزوّد الذكاء الاصطناعي (نفس مفتاح apiKey2 المستعمل في زنجوبة / بوت تيليجرام)
-    aiKey: "OP2N3hYKC83GpPc1irCbs8IJarRnIwF87tjQAGQx",
+    aiKey: "",
     aiUrl: "https://gfcco2htytcmx37orxkzgm67eu0xcrcf.lambda-url.ap-northeast-2.on.aws",
     aiModel: "claude",
     aiNPredict: 180,
