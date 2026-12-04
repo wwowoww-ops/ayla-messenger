@@ -54,9 +54,6 @@ const dual = {
     hug: async a => card(1000, 600, `<defs>${grad("h", "#ffe3b3", "#ffb88a")}</defs><rect width="1000" height="600" fill="url(#h)"/>${hearts(14, 1000, 600, "#fff")}`,
         [{ buf: a[0], size: 300, x: 380, y: 320, ring: 9, ringColor: "#fff" }, { buf: a[1], size: 300, x: 620, y: 320, ring: 9, ringColor: "#fff" }],
         `${t(500, 90, "حضن كبير", 64, "#a4451b", { serif: 1 })}${t(500, 555, "دافئ وقوي", 40, "#a4451b", { serif: 1, w: "normal" })}`),
-    kiss: async a => card(1000, 600, `<defs>${grad("k", "#ff9ec3", "#c94b8a")}</defs><rect width="1000" height="600" fill="url(#k)"/>${hearts(30, 1000, 600, "#fff")}`,
-        [{ buf: a[0], size: 280, x: 260, y: 320, ring: 9, ringColor: "#fff" }, { buf: a[1], size: 280, x: 740, y: 320, ring: 9, ringColor: "#fff" }],
-        `${t(500, 100, "بوسة حلوة", 64, "#fff", { serif: 1 })}<text x="500" y="370" text-anchor="middle" font-size="150" fill="#fff" font-family="${F}">♥</text>`),
     friend: async a => card(1000, 600, `<defs>${grad("f", "#a7e0ff", "#d3f5c9")}</defs><rect width="1000" height="600" fill="url(#f)"/>`,
         [{ buf: a[0], size: 270, x: 260, y: 320, ring: 9, ringColor: "#fff" }, { buf: a[1], size: 270, x: 740, y: 320, ring: 9, ringColor: "#fff" }],
         `${t(500, 100, "أفضل الأصدقاء", 64, "#1d5a80", { serif: 1 })}<path d="M390 330 Q500 250 610 330" fill="none" stroke="#1d5a80" stroke-width="14" stroke-linecap="round"/><text x="500" y="470" text-anchor="middle" font-size="90" fill="#e8478b" font-family="${F}">★</text>${t(500, 560, "للأبد", 40, "#1d5a80", { serif: 1, w: "normal", attr: 'font-style="italic"' })}`),
@@ -76,7 +73,6 @@ const U = {
     hug: "https://i.ibb.co/3YN3T1r/q1y28eqblsr21.jpg",
     marry: "https://i.ibb.co/9ZZCSzR/ba6abadae46b5bdaa29cf6a64d762874.jpg",
     zawjini: "https://files.catbox.moe/8zlvjg.jpg",
-    kiss: "https://files.catbox.moe/cbb7zy.jpg",
     grave: "https://i.imgur.com/A4quyh3.jpg",
     jail: "https://files.catbox.moe/rysh6o.jpg"
 };
@@ -84,8 +80,7 @@ const U = {
 const SLOTS = {
     hug: { slots: [{ x: 320, y: 100, s: 150 }, { x: 280, y: 280, s: 130 }] },
     marry: { slots: [{ x: 200, y: 70, s: 130 }, { x: 350, y: 150, s: 130 }] },
-    zawjini: { slots: [{ x: 69, y: 163, s: 153 }, { x: 619, y: 163, s: 153 }] },
-    kiss: { canvas: [473, 500], slots: [{ x: 89, y: 22, s: 132 }, { x: 258, y: 22, s: 132 }] }
+    zawjini: { slots: [{ x: 69, y: 163, s: 153 }, { x: 619, y: 163, s: 153 }] }
 };
 async function template(key) {
     const f = path.join(CACHE, key + ".img");
@@ -143,7 +138,6 @@ const single2 = Object.assign({}, classic.single, {
 const dual2 = Object.assign({}, classic.dual, {
     marry: tryFirst(a => onTemplate("marry", a), a => neon.marry(a)),
     hug: tryFirst(a => onTemplate("hug", a), classic.dual.hug),
-    kiss: tryFirst(a => onTemplate("kiss", a), classic.dual.kiss),
     slap: tryFirst(async a => { const b = upload("slap"); return b ? card(1000, 600, `<image href="data:image/png;base64,${(await sharp(b).resize(1000, 600, { fit: "cover" }).png().toBuffer()).toString("base64")}" width="1000" height="600"/>`, [{ buf: a[0], size: 300, x: 250, y: 330 }, { buf: a[1], size: 300, x: 750, y: 330 }], "") : null; }, classic.dual.slap)
 });
 // زوجيني: النسبة تُطبع في منتصف القلب (425,239) مثل Hina

@@ -64,6 +64,31 @@ const marryAction = async (ctx, me, t) => {
 };
 
 const LOVE = p => p >= 90 ? "💖 توافق خيالي!" : p >= 75 ? "❤️ توافق رائع!" : p >= 60 ? "💕 توافق جيد!" : "💔 توافق متوسط!";
+// بوسة: القالب حسب جنس المرسل والمستهدف (المجهول يُعامَل ذكرًا). ولد+ولد: عبارة فقط بلا صورة
+const KLINES = {
+    mf: ["بوسة على الجبين 🌸", "بوسة خجولة 💖", "حبيبي الله يحفظكم 💞"],
+    ff: ["بوسة بين الصديقتين 🌸", "قمر على قمر 💖", "الله يديم المحبة 💞"],
+    fm: ["بوسة على الخد 😳💖", "خجّلته والله 🌸", "الله يتمم لكم على خير 💞"]
+};
+const BOYS = ["يا ألوان 😳 شنو هالحركات؟!", "يا ألوان! وين ماشين بنا يا شباب؟ 😂", "يا ألوان 🙈 اتركوا البوسات للبنات!", "استغفر الله يا ألوان 😂 ما في بوسات بين الشباب"];
+const kissCmd = {
+    name: "بوسة", aliases: ["قبلة", "kiss"], level: 0, category: "pic", scope: "group", cooldown: 12,
+    description: "بوسة مع شخص (بصورة حسب الجنس)", usage: "بوسة @منشن | بالرد",
+    async run(ctx) {
+        const me = String(ctx.event.senderID), t = await ctx.target();
+        if (!t) return ctx.reply("❌ حدّد الشخص أولًا\n↳ " + ctx.prefix + "بوسة @منشن\n↳ أو ردّ على رسالته بالأمر نفسه");
+        if (t.id === me) return ctx.reply("😅 اختر شخصًا غيرك، لا يمكن أن يكون الطرفان نفس الشخص.");
+        const [gm, gt] = await Promise.all([guessGender(ctx.api, me), guessGender(ctx.api, t.id)]);
+        const meF = gm === "أنثى", tF = gt === "أنثى";
+        const myName = await ctx.nameOf(me);
+        if (!meF && !tF) return ctx.reply(ctx.mention([pick(BOYS) + "\n👤 ", { id: me, name: myName }, " 😘 ", { id: t.id, name: t.name }]));
+        const kind = !meF ? "mf" : tF ? "ff" : "fm";
+        const [a, b] = await Promise.all([img.avatar(ctx.api, me, myName, 400), img.avatar(ctx.api, t.id, t.name, 400)]);
+        const buf = await require("../../lib/kisscard").kissCard([a, b], kind);
+        const m = ctx.mention(["😘 بوسة حلوة!\n👤 ", { id: me, name: myName }, "\n💞 ", { id: t.id, name: t.name }, "\n" + pick(KLINES[kind]) + FOOT]);
+        return out(ctx, buf, m);
+    }
+};
 const zawjini = {
     name: "زوجيني", aliases: ["عشوائي", "randommarry"], level: 0, category: "pic", scope: "group", cooldown: 20,
     description: "يزوّجك بعضو عشوائي من المجموعة مع نسبة الحب", usage: "زوجيني",
@@ -111,7 +136,7 @@ module.exports = [
     mk2("زواج", ["تزوج", "marry"], "marry", "💍 طلب زواج وتم القبول!", ["الله يتمم لكم على خير 🌸", "بالرفاء والبنين 💖", "عقبال الأولاد 😄"], marryAction, true),
     zawjini,
     mk2("حضن", ["عناق", "hug"], "hug", "🤗 حضن دافئ!", ["حضن طويل يطرد كل الهموم 🌸", "أحيانًا الحضن أحسن علاج 💖"], null, true),
-    mk2("بوسة", ["قبلة", "kiss"], "kiss", "😘 بوسة حلوة!", ["بوسة على الجبين 🌸", "بوسة خجولة 💖"], null, true),
+    kissCmd,
     mk2("صداقة", ["صديق", "friend"], "friend", "🤝 صداقة جديدة!", ["صداقة للأبد 💙", "أفضل صديقين في المجموعة 🌟"]),
     mk2("مواجهة", ["vs", "تحدي"], "vs", "⚔️ مواجهة نارية!", ["من سيفوز يا ترى؟ 🔥", "جولة لا تُنسى 🥊"]),
     mk2("صفع", ["صفعة", "slap"], "slap", "👋 صفعة مدوية!", ["على سبيل المزح فقط 😅", "طراااخ! سمعها الجيران 💥"])
