@@ -1,0 +1,19 @@
+// تنبيه المطوّر عبر تيليجرام (لا يمر بفيسبوك، فيصل حتى لو خرج الحساب).
+// الإعداد: ملف telegram.json في جذر المشروع {"token":"...","chatId":"..."} أو المتغيران TG_TOKEN و TG_CHAT_ID
+const fs = require("fs"), path = require("path");
+function conf() {
+    let f = {}; try { f = JSON.parse(fs.readFileSync(path.join(__dirname, "..", "..", "telegram.json"), "utf8")) || {}; } catch (e) { /* لا ملف */ }
+    const token = String(process.env.TG_TOKEN || f.token || "").trim(), chatId = String(process.env.TG_CHAT_ID || f.chatId || "").trim();
+    return token && chatId ? { token, chatId } : null;
+}
+async function notify(text) {
+    const c = conf(); if (!c) return false;
+    try {
+        const r = await fetch("https://api.telegram.org/bot" + c.token + "/sendMessage", {
+            method: "POST", headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ chat_id: c.chatId, text: String(text).slice(0, 3500) }), signal: AbortSignal.timeout(15000)
+        });
+        return r.ok;
+    } catch (e) { console.error("[تيليجرام]", e && e.message); return false; }
+}
+module.exports = { notify, conf };

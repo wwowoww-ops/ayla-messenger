@@ -49,6 +49,7 @@ async function markDead(hash, reason) {
     store.set("dead", { hash, at: Date.now(), reason: String(reason).slice(0, 300) });
     await store.flush();
     console.error("[" + new Date().toISOString() + "] ❌ الجلسة انتهت: " + reason);
+    try { await require("./src/lib/tgalert").notify("🔴 AYLA Messenger: خرج الحساب من فيسبوك\nالسبب: " + String(reason).slice(0, 300) + "\nالوقت: " + new Date().toLocaleString("en-GB", { timeZone: "Africa/Tunis" }) + "\n↳ البوت متوقف بانتظار appstate جديد."); } catch (e) { /* اختياري */ }
 }
 function idleDead(info) {
     console.error("⛔ الجلسة منتهية منذ " + new Date(info.at).toISOString() + " (السبب: " + info.reason + ").\n" +
@@ -119,6 +120,7 @@ async function main() {
     }
     {
         console.log("[آيلا] تم الدخول. المعرّف: " + api.getCurrentUserID());
+        try { require("./src/lib/tgalert").notify("🟢 AYLA Messenger: البوت متصل (" + api.getCurrentUserID() + ")" + (viaCreds ? " — دخول بالإيميل" : "")); } catch (e) { /* اختياري */ }
         require("./src/lib/safety").bindApi(api); // لإظهار «يكتب...» قبل كل رسالة
         try { api.sessionGuard(path.resolve(cfg.appStatePath), { interval: 3 * 60 * 1000, debounce: 30 * 1000 }); } catch (e) { /* اختياري */ }
 
