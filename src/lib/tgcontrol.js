@@ -114,7 +114,6 @@ async function loop() {
 function start(opts) {
     const c = tg.conf(); if (!c || running) return false;
     ctx = Object.assign({ chatId: c.chatId }, opts); running = true;
-    call("setMyCommands", { commands: [["status", "الحالة"], ["groups", "المجموعات"], ["frozen", "المجمَّدة"], ["restart", "إعادة التشغيل"], ["help", "المساعدة"]].map(([command, description]) => ({ command, description })) }).catch(() => {});
     loop(); return true;
 }
 module.exports = { start, envHash };
