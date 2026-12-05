@@ -130,7 +130,7 @@ async function handleMessage(api, event) {
     cool.set(key, now);
     if (cool.size > 5000) cool.clear();
 
-    try { track(threadID, sid); await cmd.run(ctx); }
+    try { track(threadID, sid); try { require("../lib/status").cmd(cmd.name, threadID, sid); } catch (x) { /* لا شيء */ } await cmd.run(ctx); }
     catch (e) {
         console.error("[cmd " + cmd.name + "]", e && (e.stack || e.message));
         ctx.reply("⚠️ حدث خطأ أثناء تنفيذ الأمر «" + cmd.name + "»\n↳ حاول مرة أخرى بعد قليل، وإن تكرر أخبر المطوّر.");

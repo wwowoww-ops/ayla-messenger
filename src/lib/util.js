@@ -21,7 +21,7 @@ const safety = require("./safety");
 function rawSend(api, message, threadID, replyTo) {
     return new Promise(resolve => {
         let done = false;
-        const fin = v => { if (!done) { done = true; try { require("./guard").noteSend(!!v, threadID); } catch (e) { /* لا شيء */ } resolve(v); } };
+        const fin = v => { if (!done) { done = true; try { require("./guard").noteSend(!!v, threadID); require("./status").send(!!v, threadID); } catch (e) { /* لا شيء */ } resolve(v); } };
         const t = setTimeout(() => fin(null), 20000);
         try {
             const r = api.sendMessage(message, String(threadID), (err, info) => { clearTimeout(t); fin(err ? null : info); }, replyTo);

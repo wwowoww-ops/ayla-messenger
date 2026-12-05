@@ -49,7 +49,7 @@ async function markDead(hash, reason) {
     store.set("dead", { hash, at: Date.now(), reason: String(reason).slice(0, 300) });
     await store.flush();
     console.error("[" + new Date().toISOString() + "] ❌ الجلسة انتهت: " + reason);
-    try { await require("./src/lib/tgalert").notify("🔴 AYLA Messenger: خرج الحساب من فيسبوك\nالسبب: " + String(reason).slice(0, 300) + "\nالوقت: " + new Date().toLocaleString("en-GB", { timeZone: "Africa/Tunis" }) + "\n↳ البوت متوقف بانتظار appstate جديد."); } catch (e) { /* اختياري */ }
+    try { await require("./src/lib/tgalert").notify("🔴 AYLA Messenger: خرج الحساب من فيسبوك\n❓ السبب: " + String(reason).slice(0, 300) + "\n🕒 وقت الخروج: " + new Date().toLocaleString("en-GB", { timeZone: "Africa/Tunis" }) + "\n" + require("./src/lib/status").report() + "\n↳ البوت متوقف بانتظار appstate جديد."); } catch (e) { /* اختياري */ }
 }
 function idleDead(info) {
     console.error("⛔ الجلسة منتهية منذ " + new Date(info.at).toISOString() + " (السبب: " + info.reason + ").\n" +
@@ -120,6 +120,7 @@ async function main() {
     }
     {
         console.log("[آيلا] تم الدخول. المعرّف: " + api.getCurrentUserID());
+        try { require("./src/lib/status").bind(api, { lib: picked.name + "@" + libV, login: viaCreds ? "إيميل وكلمة سر" : "كوكيز" }); } catch (e) { /* اختياري */ }
         try { require("./src/lib/tgalert").notify("🟢 AYLA Messenger: البوت متصل (" + api.getCurrentUserID() + ")" + (viaCreds ? " — دخول بالإيميل" : "")); } catch (e) { /* اختياري */ }
         require("./src/lib/safety").bindApi(api); // لإظهار «يكتب...» قبل كل رسالة
         try { api.sessionGuard(path.resolve(cfg.appStatePath), { interval: 3 * 60 * 1000, debounce: 30 * 1000 }); } catch (e) { /* اختياري */ }
@@ -136,6 +137,7 @@ async function main() {
                 errors++;
                 const msg = String(e.error || e.message || e);
                 console.error("[listen]", msg);
+                try { require("./src/lib/status").err(msg); } catch (x) { /* لا شيء */ }
                 // خروج واحد فقط عند انتهاء الجلسة فعلًا؛ غير ذلك تتولى المكتبة إعادة الاتصال
                 if (!dying && /not logged in|checkpoint|login approvals/i.test(msg) && errors >= 3) {
                     dying = true;
@@ -149,6 +151,7 @@ async function main() {
             }
             if (dying) return;
             errors = 0;
+            try { require("./src/lib/status").ev(event); } catch (x) { /* لا شيء */ }
             dispatch(api, event);
         });
     }
