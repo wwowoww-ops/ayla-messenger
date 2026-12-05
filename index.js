@@ -76,6 +76,7 @@ let curApi = null;
     console.error = (...a) => {
         orig(...a);
         try {
+            if (/login_blocked/i.test(a.map(String).join(" ")) && global.aylaGoDead) global.aylaGoDead("login_blocked: فيسبوك يمنع الاستماع بهذه الجلسة");
             if (/login_blocked/i.test(a.map(String).join(" ")) && Date.now() - lastBlocked > 30 * 60 * 1000) {
                 lastBlocked = Date.now();
                 require("./src/lib/tgalert").notify("🚫 فيسبوك يمنع الاستماع (login_blocked): الحساب مقيَّد مؤقتًا أو يحتاج تحققًا أمنيًا، لذلك لن يستقبل البوت الرسائل.\n↳ افتح فيسبوك بحساب البوت من هاتفك ووافق على أي طلب «هل هذا أنت؟»، ثم أرسل كوكيز جديدة. لا تكرر إعادة التشغيل.",
@@ -194,6 +195,7 @@ async function main() {
                 else idleDead(store.get("dead"));
             });
         };
+        global.aylaGoDead = goDead;   // يستدعيه كاشف login_blocked
         // مراقب مستقل: يفحص الجلسة بطلب حقيقي كل دقيقة (لا يكفي انتظار خطأ من الاتصال المباشر)
         {
             const me = String(api.getCurrentUserID()); let bad = 0, net = 0, netAlerted = false;
