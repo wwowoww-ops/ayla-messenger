@@ -61,7 +61,12 @@ async function command(text) {
         case "/say": {
             if (!needApi()) return; const id = rest.shift(), msg = rest.join(" ");
             if (!id || !msg) return say("اكتب: /say <معرّف> <النص>");
-            const r = await require("./util").send(api, msg, String(id)); return say(r ? "✅ أُرسلت." : "❌ فشل الإرسال.");
+            if (!/^\d{6,}$/.test(id)) return say("❌ المعرّف غير صالح. استعمل الأرقام من /groups.");
+            if (require("./guard").sendBlocked(id)) return say("🧊 هذه المجموعة مجمَّدة (طوارئ). أرجعها بـ /resume " + id + " ثم أعد المحاولة.");
+            const r = await require("./util").send(api, msg, String(id));
+            if (!r) return say("❌ لم يُرسَل: إما مكرَّرة خلال ثوانٍ، أو فشل الإرسال من فيسبوك (قد يكون الحساب مقيَّدًا).");
+            const mid = r.messageID || r.messageId;
+            return say(mid ? "✅ أُرسلت (تأكد فيسبوك من التسليم)." : "⚠️ لم يعطِ فيسبوك رقمًا لتأكيد التسليم، أي أن الرسالة غالبًا **لم تصل** (الحساب مقيَّد أو المحادثة غير متاحة للبوت).");
         }
         default: return say("أمر غير معروف. أرسل /help");
     }
