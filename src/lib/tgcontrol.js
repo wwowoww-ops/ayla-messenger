@@ -112,7 +112,7 @@ async function loop() {
 
 // opts: { store, api: () => api|null, source: () => مصدر الكوكيز من البيئة, restart: reason => void }
 function start(opts) {
-    const c = tg.conf(); if (!c || running) return false;
+    const c = tg.conf(); if (!c || !c.control || running) return false;
     ctx = Object.assign({ chatId: c.chatId }, opts); running = true;
     loop(); return true;
 }

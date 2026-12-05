@@ -4,7 +4,7 @@ const fs = require("fs"), path = require("path");
 function conf() {
     let f = {}; try { f = JSON.parse(fs.readFileSync(path.join(__dirname, "..", "..", "telegram.json"), "utf8")) || {}; } catch (e) { /* لا ملف */ }
     const token = String(process.env.TG_TOKEN || f.token || "").trim(), chatId = String(process.env.TG_CHAT_ID || f.chatId || "").trim();
-    return token && chatId ? { token, chatId } : null;
+    return token && chatId ? { token, chatId, control: !(f.control === false || String(process.env.TG_CONTROL || "").toLowerCase() === "off") } : null;
 }
 async function notify(text, markup) {
     const c = conf(); if (!c) return false;
