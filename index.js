@@ -70,6 +70,20 @@ function writeCredConfig(c) { // المكتبة تقرأ سر 2FA من fca-confi
 }
 
 let curApi = null;
+// كشف رسالة فيسبوك "login_blocked" التي تطبعها المكتبة (الجلسة تبدو صالحة لكن الاستماع ممنوع): تنبيه على تيليجرام (مرة كل 30 دقيقة)
+{
+    const orig = console.error.bind(console); let lastBlocked = 0;
+    console.error = (...a) => {
+        orig(...a);
+        try {
+            if (/login_blocked/i.test(a.map(String).join(" ")) && Date.now() - lastBlocked > 30 * 60 * 1000) {
+                lastBlocked = Date.now();
+                require("./src/lib/tgalert").notify("🚫 فيسبوك يمنع الاستماع (login_blocked): الحساب مقيَّد مؤقتًا أو يحتاج تحققًا أمنيًا، لذلك لن يستقبل البوت الرسائل.\n↳ افتح فيسبوك بحساب البوت من هاتفك ووافق على أي طلب «هل هذا أنت؟»، ثم أرسل كوكيز جديدة. لا تكرر إعادة التشغيل.",
+                    { inline_keyboard: [[{ text: "🍪 افتح فيسبوك وأرسل الكوكيز", url: "https://m.facebook.com/#ayla-send" }]] });
+            }
+        } catch (e) { /* لا شيء */ }
+    };
+}
 async function main() {
     await store.init();
     let source = readSource();
