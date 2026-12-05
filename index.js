@@ -121,15 +121,34 @@ async function main() {
         }
     }
     if (!api) { // الكوكيز غير موجودة أو ميتة: الدخول بالإيميل وكلمة السر (احتياطي)
-        console.log("[آيلا] الدخول بالإيميل وكلمة السر (طريقة احتياطية)…");
+        const TGA = require("./src/lib/tgalert"), COOL = 6 * 3600 * 1000;
+        const rl = store.get("relogin", null);
+        if (rl && rl.fail && Date.now() - rl.at < COOL) {   // فشلت محاولة سابقة: لا نكرر حتى لا يشك فيسبوك
+            const left = Math.ceil((COOL - (Date.now() - rl.at)) / 60000);
+            TGA.notify("⛔ الدخول التلقائي بالإيميل فشل قبل قليل (" + String(rl.why || "").slice(0, 150) + ")\nلن أحاول مجددًا قبل " + left + " دقيقة.\n↳ أرسل كوكيز جديدة هنا (نص أو ملف appstate.json) أو استعمل الزر.", { inline_keyboard: [[{ text: "🍪 افتح فيسبوك وأرسل الكوكيز", url: "https://m.facebook.com/#ayla-send" }]] });
+            return idleDead(store.get("dead") || { at: Date.now(), reason: "دخول تلقائي فاشل" });
+        }
+        store.set("relogin", { at: Date.now(), fail: true, why: "" }); await store.flush();
+        console.log("[آيلا] الدخول بالإيميل وكلمة السر (طريقة احتياطية، محاولة واحدة)…");
+        TGA.notify("🔁 جلسة الكوكيز منتهية، أحاول الدخول التلقائي بالإيميل وكلمة السر (محاولة واحدة)…");
         writeCredConfig(creds);
         try { api = await doLogin({ email: creds.email, password: creds.password }); viaCreds = true; }
         catch (err) {
             const why = errText(err);
             console.error("[" + new Date().toISOString() + "] فشل الدخول بالإيميل:", why);
-            if (AUTH_ERR.test(why)) { await markDead("creds:" + hash, why); return idleDead(store.get("dead")); }
+            if (AUTH_ERR.test(why)) {
+                store.set("relogin", { at: Date.now(), fail: true, why }); await store.flush();
+                await TGA.notify("❌ فشل الدخول التلقائي: " + why.slice(0, 300) + "\n↳ غالبًا checkpoint أو تحقق أمني. ادخل بحساب البوت من متصفحك ووافق على التحقق، ثم أرسل الكوكيز.", { inline_keyboard: [[{ text: "🍪 افتح فيسبوك وأرسل الكوكيز", url: "https://m.facebook.com/#ayla-send" }]] });
+                await markDead("creds:" + hash, why); return idleDead(store.get("dead"));
+            }
+            store.del("relogin"); await store.flush();         // خطأ مؤقت (شبكة): لا نحسبها محاولة فاشلة
             return process.exit(1);
         }
+        store.set("relogin", { at: Date.now(), fail: false }); await store.flush();
+        try { // نسخة احتياطية من الكوكيز الجديدة إلى تيليجرام
+            const st0 = api.getAppState();
+            if (Array.isArray(st0) && st0.length) { await TGA.notify("✅ نجح الدخول التلقائي. أرسلت لك الكوكيز الجديدة كنسخة احتياطية."); TGA.sendDocument("appstate.json", JSON.stringify(st0)); }
+        } catch (e) { /* اختياري */ }
     }
     {
         console.log("[آيلا] تم الدخول. المعرّف: " + api.getCurrentUserID());

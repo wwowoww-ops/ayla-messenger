@@ -16,4 +16,13 @@ async function notify(text, markup, chat) {
         return r.ok;
     } catch (e) { console.error("[تيليجرام]", e && e.message); return false; }
 }
-module.exports = { notify, conf };
+async function sendDocument(name, content, caption) {
+    const c = conf(); if (!c) return false;
+    try {
+        const fd = new FormData(); fd.append("chat_id", c.chatId); if (caption) fd.append("caption", caption);
+        fd.append("document", new Blob([content], { type: "application/json" }), name);
+        const r = await fetch("https://api.telegram.org/bot" + c.token + "/sendDocument", { method: "POST", body: fd, signal: AbortSignal.timeout(20000) });
+        return r.ok;
+    } catch (e) { console.error("[تيليجرام]", e && e.message); return false; }
+}
+module.exports = { notify, sendDocument, conf };
