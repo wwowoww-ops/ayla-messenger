@@ -1,9 +1,34 @@
 {
   "manifest_version": 2,
   "name": "AYLA Cookies",
-  "version": "1.0",
+  "version": "1.1",
   "description": "يرسل كوكيز فيسبوك إلى بوت تيليجرام الخاص بك بضغطة واحدة",
-  "permissions": ["cookies", "tabs", "storage", "*://*.facebook.com/*", "https://api.telegram.org/*"],
-  "background": { "scripts": ["background.js"], "persistent": true },
-  "browser_action": { "default_title": "AYLA Cookies", "default_popup": "popup.html" }
+  "permissions": [
+    "cookies",
+    "tabs",
+    "storage",
+    "*://*.facebook.com/*",
+    "https://api.telegram.org/*"
+  ],
+  "background": {
+    "scripts": [
+      "background.js"
+    ],
+    "persistent": true
+  },
+  "browser_action": {
+    "default_title": "AYLA Cookies",
+    "default_popup": "popup.html"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "*://*.facebook.com/*"
+      ],
+      "js": [
+        "content.js"
+      ],
+      "run_at": "document_idle"
+    }
+  ]
 }
