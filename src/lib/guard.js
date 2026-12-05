@@ -58,6 +58,7 @@ function freezeThread(thread, why, by) {
     store.set("emerg:t:" + thread, { at: Date.now(), why, by: by || "auto" });
     console.error("[طوارئ] تجميد المجموعة " + thread + ": " + why);
     if (by === "auto" || !by) notifyOwners("🚨 طوارئ تلقائية\n📍 جُمّد البوت في المجموعة: " + thread + "\n❗ السبب: " + why + "\n↳ للإرجاع (من أي مكان): طوارئ تشغيل " + thread);
+    if (by === "auto" || !by) { try { let pl = thread; try { pl = require("./status").place(thread); } catch (x) { /* لا شيء */ } require("./tgalert").notify("🚨 طوارئ تلقائية\n📍 جُمّد البوت في: " + pl + "\n❗ السبب: " + why, { inline_keyboard: [[{ text: "▶️ إرجاع التشغيل لهذه المجموعة", callback_data: "r:" + thread }]] }); } catch (e) { /* لا شيء */ } }
     return true;
 }
 function freezeAll(why, by) {
@@ -65,6 +66,7 @@ function freezeAll(why, by) {
     store.set("emerg:global", { at: Date.now(), why, by: by || "auto" });
     console.error("[طوارئ] تجميد شامل: " + why);
     if (by === "auto" || !by) notifyOwners("🚨 طوارئ تلقائية\n⛔ جُمّد البوت في كل المجموعات\n❗ السبب: " + why + "\n↳ بعد التأكد من سلامة الحساب أرسل: طوارئ تشغيل كل");
+    if (by === "auto" || !by) { try { require("./tgalert").notify("🚨 طوارئ تلقائية\n⛔ جُمّد البوت في كل المجموعات\n❗ السبب: " + why, { inline_keyboard: [[{ text: "▶️ إرجاع التشغيل للكل", callback_data: "r:all" }]] }); } catch (e) { /* لا شيء */ } }
     return true;
 }
 function resumeThread(thread) { thread = String(thread); const had = !!threadFrozen(thread); store.del("emerg:t:" + thread); return had; }

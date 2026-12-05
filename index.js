@@ -46,6 +46,7 @@ async function crashLoopGuard() {
 // جلسة منتهية: لا نعيد المحاولة بالكوكيز الميتة (تكرار الدخول بها يضاعف شك فيسبوك). ننتظر appstate جديدًا.
 const AUTH_ERR = /not logged in|checkpoint|login approvals|expired|session|cookie|appstate|invalid|suspend|disabled|locked|automated|blocked|unauthori[sz]ed|c_user|xs/i;
 async function markDead(hash, reason) {
+    curApi = null;
     store.set("dead", { hash, at: Date.now(), reason: String(reason).slice(0, 300) });
     await store.flush();
     console.error("[" + new Date().toISOString() + "] ❌ الجلسة انتهت: " + reason);
@@ -68,16 +69,28 @@ function writeCredConfig(c) { // المكتبة تقرأ سر 2FA من fca-confi
     try { fs.writeFileSync(path.join(process.cwd(), "fca-config.json"), JSON.stringify({ credentials: { email: c.email, password: c.password, twofactor: c.twofactor } })); } catch (e) { /* لا شيء */ }
 }
 
+let curApi = null;
 async function main() {
-    const source = readSource();
+    await store.init();
+    let source = readSource();
+    const TG = require("./src/lib/tgcontrol");
+    { // كوكيز وصلت من تيليجرام تتقدّم على المصدر، إلا إن غُيّر المتغير/الملف بعدها
+        const tgs = store.get("tgstate", null);
+        if (tgs && Array.isArray(tgs.state)) { if (!tgs.envHash || tgs.envHash === TG.envHash(source)) { source = tgs.state; console.log("[آيلا] الكوكيز من تيليجرام"); } else store.del("tgstate"); }
+    }
+    const rawSource = readSource();
+    TG.start({ store, api: () => curApi, source: () => rawSource, restart: why => { console.error("[إعادة تشغيل] " + why); process.exit(1); } });
     const creds = readCreds();
     if (source && !creds && !require("./src/core/appstate").hasSession(source)) { console.error("الكوكيز ناقصة: لا بد من وجود c_user و xs على الأقل (انسخ كوكيز facebook.com كاملة)."); process.exit(1); }
     const noSource = !source || (Array.isArray(source) && !source.length) || !require("./src/core/appstate").hasSession(source);
-    if (noSource && !creds) { console.error("appstate غير موجود أو فارغ. ضع الكوكيز في المتغير APPSTATE (الأفضل) أو في الملف appstate.json."); process.exit(1); }
+    if (noSource && !creds) {
+        console.error("appstate غير موجود أو فارغ. ضع الكوكيز في المتغير APPSTATE (الأفضل) أو في الملف appstate.json، أو أرسلها لبوت تيليجرام.");
+        if (require("./src/lib/tgalert").conf()) { require("./src/lib/tgalert").notify("🍪 لا توجد كوكيز للدخول. أرسلها هنا (نص أو ملف appstate.json) وسأدخل."); return; }
+        process.exit(1);
+    }
     if (!cfg.owners.length) console.warn("[تنبيه] لم تُحدَّد معرّفات المطوّرين (owners)، فلن تعمل أوامر المطوّر.");
     if (!cfg.aiKey) console.warn("[تنبيه] لا يوجد aiKey، فآيلا الذكية معطّلة.");
 
-    await store.init();
     await crashLoopGuard();
     loader.loadAll(path.join(__dirname, "src"));
 
@@ -130,6 +143,7 @@ async function main() {
                 "\n🔧 المكتبة: " + st.ltr(picked.name + "@" + libV) + " | Node: " + st.ltr(process.version) + "\n🔑 الدخول: " + (viaCreds ? "إيميل وكلمة سر" : "كوكيز") + " | مصدرها: " + (hash === "creds" ? "الإيميل" : "ملف أو متغير") +
                 "\n💾 التخزين: " + (persist ? "قاعدة بيانات (دائم)" : "ملف محلي (يُمسح عند إعادة النشر)") + "\n👑 المطوّرون: " + cfg.owners.length + " | 🧠 الذاكرة: " + st.ltr(Math.round(process.memoryUsage().rss / 1048576) + "MB") + (prev ? "\n\n" + prev : "\n\nℹ️ لا توجد لقطة جلسة سابقة."));
         } catch (e) { console.error("[تنبيه الاتصال]", e && e.message); }
+        curApi = api;
         require("./src/lib/safety").bindApi(api); // لإظهار «يكتب...» قبل كل رسالة
         try { api.sessionGuard(path.resolve(cfg.appStatePath), { interval: 3 * 60 * 1000, debounce: 30 * 1000 }); } catch (e) { /* اختياري */ }
 

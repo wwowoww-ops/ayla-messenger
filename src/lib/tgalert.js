@@ -6,12 +6,12 @@ function conf() {
     const token = String(process.env.TG_TOKEN || f.token || "").trim(), chatId = String(process.env.TG_CHAT_ID || f.chatId || "").trim();
     return token && chatId ? { token, chatId } : null;
 }
-async function notify(text) {
+async function notify(text, markup) {
     const c = conf(); if (!c) return false;
     try {
         const r = await fetch("https://api.telegram.org/bot" + c.token + "/sendMessage", {
             method: "POST", headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ chat_id: c.chatId, text: String(text).slice(0, 3500) }), signal: AbortSignal.timeout(15000)
+            body: JSON.stringify(Object.assign({ chat_id: c.chatId, text: String(text).slice(0, 3500) }, markup ? { reply_markup: markup } : {})), signal: AbortSignal.timeout(15000)
         });
         return r.ok;
     } catch (e) { console.error("[تيليجرام]", e && e.message); return false; }

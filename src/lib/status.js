@@ -45,4 +45,4 @@ function report() {
     L.push("🧠 الذاكرة: " + ltr(Math.round(process.memoryUsage().rss / 1048576) + "MB"));
     return L.join("\n");
 }
-module.exports = { startSaving, previous, snapshot, ltr, dur, bind, ev, cmd, send, err, report, S };
+module.exports = { place, startSaving, previous, snapshot, ltr, dur, bind, ev, cmd, send, err, report, S };
