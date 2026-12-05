@@ -121,7 +121,15 @@ async function main() {
     {
         console.log("[آيلا] تم الدخول. المعرّف: " + api.getCurrentUserID());
         try { require("./src/lib/status").bind(api, { lib: picked.name + "@" + libV, login: viaCreds ? "إيميل وكلمة سر" : "كوكيز" }); } catch (e) { /* اختياري */ }
-        try { require("./src/lib/tgalert").notify("🟢 AYLA Messenger: البوت متصل (" + api.getCurrentUserID() + ")" + (viaCreds ? " — دخول بالإيميل" : "")); } catch (e) { /* اختياري */ }
+        try {
+            const st = require("./src/lib/status");
+            const prev = st.previous(store);
+            st.startSaving(store);
+            const persist = !!process.env.DATABASE_URL;
+            require("./src/lib/tgalert").notify("🟢 AYLA Messenger: البوت متصل\n🆔 الحساب: " + st.ltr(api.getCurrentUserID()) + "\n🕒 الوقت: " + st.ltr(new Date().toLocaleString("en-GB", { timeZone: "Africa/Tunis" })) +
+                "\n🔧 المكتبة: " + st.ltr(picked.name + "@" + libV) + " | Node: " + st.ltr(process.version) + "\n🔑 الدخول: " + (viaCreds ? "إيميل وكلمة سر" : "كوكيز") + " | مصدرها: " + (hash === "creds" ? "الإيميل" : "ملف أو متغير") +
+                "\n💾 التخزين: " + (persist ? "قاعدة بيانات (دائم)" : "ملف محلي (يُمسح عند إعادة النشر)") + "\n👑 المطوّرون: " + cfg.owners.length + " | 🧠 الذاكرة: " + st.ltr(Math.round(process.memoryUsage().rss / 1048576) + "MB") + (prev ? "\n\n" + prev : "\n\nℹ️ لا توجد لقطة جلسة سابقة."));
+        } catch (e) { console.error("[تنبيه الاتصال]", e && e.message); }
         require("./src/lib/safety").bindApi(api); // لإظهار «يكتب...» قبل كل رسالة
         try { api.sessionGuard(path.resolve(cfg.appStatePath), { interval: 3 * 60 * 1000, debounce: 30 * 1000 }); } catch (e) { /* اختياري */ }
 
