@@ -12,7 +12,8 @@ async function call(method, body, ms) {
     if (!j.ok) throw new Error(method + ": " + (j.description || r.status));
     return j.result;
 }
-const say = (text, extra) => tg.notify(text, extra);
+let cur = null; // المحادثة التي جاء منها التحديث الحالي (الرد يعود إليها)
+const say = (text, extra) => tg.notify(text, extra, cur);
 const ltr = x => "⁦" + x + "⁩";
 
 function envHash(src) { return src ? crypto.createHash("sha1").update(JSON.stringify(src)).digest("hex") : "none"; }
@@ -66,16 +67,19 @@ async function command(text) {
     }
 }
 
+const allowed = () => (tg.conf() || { allowed: [] }).allowed;
 async function onUpdate(u) {
     if (u.callback_query) {
         const q = u.callback_query, from = q.message && q.message.chat && String(q.message.chat.id);
-        if (from !== String(ctx.chatId)) return;
+        if (!from || !allowed().includes(from)) return;
+        cur = from;
         call("answerCallbackQuery", { callback_query_id: q.id }).catch(() => {});
         const d = String(q.data || ""), guard = require("./guard");
         if (d.startsWith("r:")) { const id = d.slice(2); const ok = id === "all" ? guard.resumeAll() : guard.resumeThread(id); return say(ok ? "▶️ أُرجع التشغيل" + (id === "all" ? " لكل المجموعات" : " للمجموعة " + ltr(id)) : "كانت مفعّلة أصلًا."); }
         return;
     }
-    const m = u.message; if (!m || !m.chat || String(m.chat.id) !== String(ctx.chatId)) return;
+    const m = u.message; if (!m || !m.chat || !allowed().includes(String(m.chat.id))) return;
+    cur = String(m.chat.id);
     const text = m.text || m.caption || "";
     // ملف appstate
     if (m.document) {
