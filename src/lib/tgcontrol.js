@@ -67,20 +67,40 @@ async function actRequests(mode, tid, uid) {
 }
 async function scanRequests() {
     const api = ctx.api(); if (!api) return say("⛔ حساب فيسبوك غير متصل.");
-    const list = await new Promise(res => { try { api.getThreadList(40, null, ["INBOX"], (e, l) => res(e ? null : l)); } catch (e) { res(null); } });
-    if (!Array.isArray(list)) return say("❌ تعذّر جلب قائمة المجموعات.");
-    const gs = list.filter(t => t.isGroup).slice(0, 25);
-    await say("⏳ أفحص " + gs.length + " مجموعة بحثًا عن طلبات انضمام معلّقة (يستغرق نحو نصف دقيقة)…");
-    const found = [];
-    for (const g of gs) {
-        try { const st = await J.state(api, g.threadID); if (st.queue.length) found.push({ g, n: st.queue.length }); } catch (e) { /* نتخطى */ }
-        await sleep(1200);
+    const me = String(api.getCurrentUserID());
+    const all = new Map();
+    for (const tag of ["INBOX", "OTHER", "PENDING"]) {
+        const l = await new Promise(res => { try { api.getThreadList(100, null, [tag], (e, x) => res(e ? null : x)); } catch (e) { res(null); } });
+        if (Array.isArray(l)) for (const t of l) if (t.isGroup !== false && !all.has(String(t.threadID))) all.set(String(t.threadID), t);
+        await sleep(800);
     }
-    if (!found.length) return say("📭 لا توجد طلبات انضمام معلّقة في أول " + gs.length + " مجموعة.");
+    const gs = [...all.values()].slice(0, 60);
+    if (!gs.length) return say("❌ لم أجد أي مجموعة في قائمة المحادثات.");
+    await say("⏳ أفحص " + gs.length + " مجموعة بحثًا عن طلبات انضمام (قد يستغرق دقيقة)…");
+    const found = []; let notAdmin = 0, noField = 0, errs = 0;
+    for (const g of gs) {
+        try {
+            const i = await api.getThreadInfo(String(g.threadID));
+            const adm = i && Array.isArray(i.adminIDs) ? i.adminIDs.map(a => String(a.id || a)) : [];
+            const q = i && Array.isArray(i.approvalQueue) ? i.approvalQueue : null;
+            if (!adm.includes(me)) notAdmin++;
+            if (q === null) noField++;
+            else if (q.length) found.push({ g, n: q.length });
+        } catch (e) { errs++; }
+        await sleep(900);
+    }
+    const sum = "🔎 فحصت " + gs.length + " مجموعة: فيها طلبات " + found.length + " | لست مشرفًا في " + notAdmin + " (لا أرى طلباتها) | بلا حقل الطلبات " + noField + (errs ? " | أخطاء " + errs : "");
+    if (!found.length) return say("📭 لا طلبات معلّقة ظاهرة لي.\n" + sum + (notAdmin ? "\n↳ الطلبات لا تظهر إلا في المجموعات التي أنا مشرف فيها." : ""), MAIN_KB);
+    await say(sum);
     for (const f of found.slice(0, 8)) await say("📋 «" + (f.g.name || "بلا اسم") + "» — " + f.n + " طلب\n🆔 " + ltr(f.g.threadID), { inline_keyboard: [[{ text: "👁️ عرض الطلبات", callback_data: "v:" + f.g.threadID }, { text: "✅ قبول الكل", callback_data: "a:" + f.g.threadID }, { text: "❌ رفض الكل", callback_data: "x:" + f.g.threadID }]] });
     if (found.length > 8) await say("… و " + (found.length - 8) + " مجموعة أخرى فيها طلبات.");
 }
 
+const MAIN_KB = { inline_keyboard: [
+    [{ text: "📊 الحالة", callback_data: "c:status" }, { text: "🧪 فحص قاطع", callback_data: "c:verify" }],
+    [{ text: "📋 المجموعات", callback_data: "c:groups" }, { text: "📥 طلبات الانضمام", callback_data: "c:requests" }],
+    [{ text: "🧊 المجمَّدة", callback_data: "c:frozen" }, { text: "▶️ إرجاع الكل", callback_data: "c:resumeall" }],
+    [{ text: "🔄 إعادة التشغيل", callback_data: "c:restart" }, { text: "❓ المساعدة", callback_data: "c:help" }]] };
 const HELP = "🎛️ أوامر التحكم:\n/status — الحالة والتقرير\n/verify [معرّف] — فحص قاطع للاستقبال والإرسال\n/groups — آخر المجموعات ومعرّفاتها\n/requests [معرّف] — طلبات الانضمام المعلّقة (قبول/رفض بالأزرار)\n/frozen — المجمَّدة حاليًا\n/freeze <معرّف> — تجميد مجموعة\n/resume <معرّف|all> — إرجاع مجموعة أو الكل\n/say <معرّف> <نص> — إرسال رسالة لمجموعة\n/restart — إعادة تشغيل البوت\n/id — معرّف هذه المحادثة\n\n🍪 لتحديث الكوكيز: أرسل هنا نص الكوكيز أو ملف appstate.json مباشرة (أحذف رسالتك بعدها تلقائيًا).";
 
 async function command(text) {
@@ -88,12 +108,12 @@ async function command(text) {
     const api = ctx.api(), guard = require("./guard"), st = require("./status");
     const needApi = () => { if (!api) { say("⛔ حساب فيسبوك غير متصل الآن."); return false; } return true; };
     switch (cmd) {
-        case "/start": case "/help": return say(HELP);
+        case "/start": case "/help": case "/menu": return say(HELP, MAIN_KB);
         case "/id": return say("🆔 " + ltr(String(ctx.chatId)));
         case "/status": {
             const dead = ctx.store.get("dead", null);
             return say((api ? "🟢 متصل" : "🔴 غير متصل" + (dead ? " — " + String(dead.reason).slice(0, 150) : "")) + "\n" + st.report() +
-                "\n🧊 مجمَّدة: " + (guard.globalFrozen() ? "كل المجموعات" : (guard.frozenThreads().length || "لا شيء")));
+                "\n🧊 مجمَّدة: " + (guard.globalFrozen() ? "كل المجموعات" : (guard.frozenThreads().length || "لا شيء")), MAIN_KB);
         }
         case "/verify": {
             if (!needApi()) return;
@@ -119,7 +139,9 @@ async function command(text) {
             if (!needApi()) return;
             return api.getThreadList(15, null, ["INBOX"], (e, list) => {
                 if (e || !Array.isArray(list)) return say("❌ تعذّر جلب القائمة: " + String(e && (e.error || e.message) || "").slice(0, 150));
-                say("📋 آخر المحادثات:\n" + list.filter(t => t.isGroup).map(t => "• " + (t.name || "بلا اسم") + " — " + ltr(t.threadID)).join("\n"));
+                const gs = list.filter(t => t.isGroup);
+                say("📋 آخر المجموعات (اضغط مجموعة لإدارتها):\n" + gs.map(t => "• " + (t.name || "بلا اسم") + " — " + ltr(t.threadID)).join("\n"),
+                    { inline_keyboard: gs.map(t => [{ text: "⚙️ " + String(t.name || t.threadID).slice(0, 30), callback_data: "g:" + t.threadID }]).concat([[{ text: "🏠 القائمة", callback_data: "c:help" }]]) });
             });
         }
         case "/freeze": { const id = rest[0]; if (!id) return say("اكتب: /freeze <معرّف>"); return say(guard.freezeThread(id, "تجميد من تيليجرام", "tg") ? "🧊 جُمّدت " + ltr(id) : "هي مجمَّدة أصلًا."); }
@@ -147,6 +169,24 @@ async function onUpdate(u) {
         call("answerCallbackQuery", { callback_query_id: q.id }).catch(() => {});
         const d = String(q.data || ""), guard = require("./guard");
         if (d.startsWith("r:")) { const id = d.slice(2); const ok = id === "all" ? guard.resumeAll() : guard.resumeThread(id); return say(ok ? "▶️ أُرجع التشغيل" + (id === "all" ? " لكل المجموعات" : " للمجموعة " + ltr(id)) : "كانت مفعّلة أصلًا."); }
+        const cm = /^c:(\w+)$/.exec(d);
+        if (cm) {
+            const k = cm[1];
+            if (k === "resumeall") return say(guard.resumeAll() ? "▶️ أُرجع التشغيل لكل المجموعات." : "لا شيء مجمَّد.");
+            if (k === "restart") return say("⚠️ هل تريد إعادة تشغيل البوت فعلًا؟", { inline_keyboard: [[{ text: "✅ نعم، أعد التشغيل", callback_data: "c:restartyes" }, { text: "إلغاء", callback_data: "c:help" }]] });
+            if (k === "restartyes") return command("/restart");
+            return command("/" + k);
+        }
+        const gm = /^([gft]):(\d+)$/.exec(d);
+        if (gm) {
+            const [, k, tid] = gm;
+            if (k === "f") return say(guard.freezeThread(tid, "تجميد من تيليجرام", "tg") ? "🧊 جُمّدت " + ltr(tid) : "هي مجمَّدة أصلًا.");
+            if (k === "t") return command("/verify " + tid);
+            return say("⚙️ إدارة المجموعة " + require("./status").place(tid), { inline_keyboard: [
+                [{ text: "📥 طلبات الانضمام", callback_data: "v:" + tid }, { text: "🧪 فحص الإرسال", callback_data: "t:" + tid }],
+                [{ text: "🧊 تجميد", callback_data: "f:" + tid }, { text: "▶️ إرجاع التشغيل", callback_data: "r:" + tid }],
+                [{ text: "🏠 القائمة", callback_data: "c:help" }]] });
+        }
         const mm = /^([axv]):(\d+)(?::(\d+))?$/.exec(d);
         if (mm) { const [, k, tid, uid] = mm; return k === "v" ? showRequests(tid) : actRequests(k === "a" ? "approve" : "reject", tid, uid); }
         return;
