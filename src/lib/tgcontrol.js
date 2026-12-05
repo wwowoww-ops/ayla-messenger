@@ -33,7 +33,55 @@ async function fileText(fileId) {
     return await r.text();
 }
 
-const HELP = "🎛️ أوامر التحكم:\n/status — الحالة والتقرير\n/verify [معرّف] — فحص قاطع للاستقبال والإرسال\n/groups — آخر المجموعات ومعرّفاتها\n/frozen — المجمَّدة حاليًا\n/freeze <معرّف> — تجميد مجموعة\n/resume <معرّف|all> — إرجاع مجموعة أو الكل\n/say <معرّف> <نص> — إرسال رسالة لمجموعة\n/restart — إعادة تشغيل البوت\n/id — معرّف هذه المحادثة\n\n🍪 لتحديث الكوكيز: أرسل هنا نص الكوكيز أو ملف appstate.json مباشرة (أحذف رسالتك بعدها تلقائيًا).";
+
+const J = require("./joinreq");
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+async function namesOf(api, ids) {
+    const out = {}; if (!ids.length) return out;
+    try { const r = await new Promise(res => api.getUserInfo(ids, (e, d) => res(e ? {} : d || {}))); for (const id of ids) out[id] = (r[id] && r[id].name) || id; } catch (e) { for (const id of ids) out[id] = id; }
+    return out;
+}
+// عرض طلبات مجموعة واحدة مع أزرار لكل شخص
+async function showRequests(tid) {
+    const api = ctx.api(); if (!api) return say("⛔ حساب فيسبوك غير متصل.");
+    let st; try { st = await J.state(api, tid); } catch (e) { return say("❌ تعذّر جلب الطلبات: " + J.reason(String((e && (e.message || e.error)) || e)).slice(0, 150)); }
+    if (!st.queue.length) return say("📭 لا طلبات معلّقة في " + ltr(tid));
+    const q = st.queue.slice(0, 12), n = await namesOf(api, q);
+    const rows = q.map(id => [{ text: "✅ " + String(n[id]).slice(0, 22), callback_data: "a:" + tid + ":" + id }, { text: "❌", callback_data: "x:" + tid + ":" + id }]);
+    rows.push([{ text: "✅ قبول الكل (" + st.queue.length + ")", callback_data: "a:" + tid }, { text: "❌ رفض الكل", callback_data: "x:" + tid }]);
+    return say("📋 طلبات الانضمام في " + require("./status").place(tid) + "\nالعدد: " + st.queue.length + (st.queue.length > 12 ? " (أعرض أول 12)" : ""), { inline_keyboard: rows });
+}
+// تنفيذ قبول/رفض ثم تقرير فعلي (تحقق متكرر داخل joinreq)
+async function actRequests(mode, tid, uid) {
+    const api = ctx.api(); if (!api) return say("⛔ حساب فيسبوك غير متصل.");
+    let ids;
+    try { const st = await J.state(api, tid); ids = uid ? [uid].filter(x => st.queue.includes(x)) : st.queue.slice(0, 40); } catch (e) { return say("❌ تعذّر جلب الطلبات: " + String((e && (e.message || e.error)) || e).slice(0, 150)); }
+    if (!ids.length) return say("ℹ️ لا طلبات معلّقة (عولجت من قبل).");
+    await say("⏳ " + (mode === "approve" ? "أقبل" : "أرفض") + " " + ids.length + " طلب… وسأتأكد من النتيجة الفعلية.");
+    const r = await J.process(api, tid, ids, mode);
+    const n = await namesOf(api, [...r.ok, ...r.bad.map(b => b.id)].slice(0, 25));
+    let m = (mode === "approve" ? "✅ " : "🚫 ") + "النتيجة الفعلية في " + require("./status").place(tid) + "\n";
+    if (r.ok.length) m += (mode === "approve" ? "✔️ دخلوا: " : "✔️ رُفضوا: ") + r.ok.length + "\n" + r.ok.slice(0, 25).map(id => "• " + n[id]).join("\n") + "\n";
+    if (r.bad.length) m += "❌ لم ينجح: " + r.bad.length + "\n" + r.bad.slice(0, 25).map(b => "• " + (n[b.id] || b.id) + " ← " + J.reason(b.why)).join("\n");
+    return say(m.trim());
+}
+async function scanRequests() {
+    const api = ctx.api(); if (!api) return say("⛔ حساب فيسبوك غير متصل.");
+    const list = await new Promise(res => { try { api.getThreadList(40, null, ["INBOX"], (e, l) => res(e ? null : l)); } catch (e) { res(null); } });
+    if (!Array.isArray(list)) return say("❌ تعذّر جلب قائمة المجموعات.");
+    const gs = list.filter(t => t.isGroup).slice(0, 25);
+    await say("⏳ أفحص " + gs.length + " مجموعة بحثًا عن طلبات انضمام معلّقة (يستغرق نحو نصف دقيقة)…");
+    const found = [];
+    for (const g of gs) {
+        try { const st = await J.state(api, g.threadID); if (st.queue.length) found.push({ g, n: st.queue.length }); } catch (e) { /* نتخطى */ }
+        await sleep(1200);
+    }
+    if (!found.length) return say("📭 لا توجد طلبات انضمام معلّقة في أول " + gs.length + " مجموعة.");
+    for (const f of found.slice(0, 8)) await say("📋 «" + (f.g.name || "بلا اسم") + "» — " + f.n + " طلب\n🆔 " + ltr(f.g.threadID), { inline_keyboard: [[{ text: "👁️ عرض الطلبات", callback_data: "v:" + f.g.threadID }, { text: "✅ قبول الكل", callback_data: "a:" + f.g.threadID }, { text: "❌ رفض الكل", callback_data: "x:" + f.g.threadID }]] });
+    if (found.length > 8) await say("… و " + (found.length - 8) + " مجموعة أخرى فيها طلبات.");
+}
+
+const HELP = "🎛️ أوامر التحكم:\n/status — الحالة والتقرير\n/verify [معرّف] — فحص قاطع للاستقبال والإرسال\n/groups — آخر المجموعات ومعرّفاتها\n/requests [معرّف] — طلبات الانضمام المعلّقة (قبول/رفض بالأزرار)\n/frozen — المجمَّدة حاليًا\n/freeze <معرّف> — تجميد مجموعة\n/resume <معرّف|all> — إرجاع مجموعة أو الكل\n/say <معرّف> <نص> — إرسال رسالة لمجموعة\n/restart — إعادة تشغيل البوت\n/id — معرّف هذه المحادثة\n\n🍪 لتحديث الكوكيز: أرسل هنا نص الكوكيز أو ملف appstate.json مباشرة (أحذف رسالتك بعدها تلقائيًا).";
 
 async function command(text) {
     const [cmd0, ...rest] = text.trim().split(/\s+/); const cmd = cmd0.split("@")[0].toLowerCase();
@@ -64,6 +112,7 @@ async function command(text) {
             const found = seen && seen.some(m => (mid && String(m.messageID) === String(mid)) || String(m.body || "") === code);
             return say((mid ? "✅ الإرسال: أعاد فيسبوك رقم الرسالة" : "⚠️ الإرسال: لم يعد فيسبوك رقمًا") + "\n" + (seen === null ? "❔ التحقق من السجل: تعذّر جلبه" : found ? "✅ الدليل القاطع: الرسالة ظاهرة في سجل المجموعة، فالإرسال يعمل فعلًا. تأكد أنك تراها في فيسبوك." : "❌ الرسالة غير ظاهرة في سجل المجموعة: الإرسال لا يصل فعليًا."));
         }
+        case "/requests": { if (!needApi()) return; return rest[0] ? showRequests(rest[0]) : scanRequests(); }
         case "/frozen": { const f = guard.frozenThreads(); return say(guard.globalFrozen() ? "⛔ التجميد شامل لكل المجموعات" : f.length ? "🧊 المجمَّدة:\n" + f.map(x => "• " + st.place(x && x.id || x)).join("\n") : "لا توجد مجموعات مجمَّدة."); }
         case "/restart": await say("🔄 أعيد التشغيل…"); return setTimeout(() => ctx.restart("telegram /restart"), 1500);
         case "/groups": {
@@ -98,6 +147,8 @@ async function onUpdate(u) {
         call("answerCallbackQuery", { callback_query_id: q.id }).catch(() => {});
         const d = String(q.data || ""), guard = require("./guard");
         if (d.startsWith("r:")) { const id = d.slice(2); const ok = id === "all" ? guard.resumeAll() : guard.resumeThread(id); return say(ok ? "▶️ أُرجع التشغيل" + (id === "all" ? " لكل المجموعات" : " للمجموعة " + ltr(id)) : "كانت مفعّلة أصلًا."); }
+        const mm = /^([axv]):(\d+)(?::(\d+))?$/.exec(d);
+        if (mm) { const [, k, tid, uid] = mm; return k === "v" ? showRequests(tid) : actRequests(k === "a" ? "approve" : "reject", tid, uid); }
         return;
     }
     const m = u.message; if (!m || !m.chat || !allowed().includes(String(m.chat.id))) return;
