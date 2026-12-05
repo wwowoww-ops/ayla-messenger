@@ -33,7 +33,7 @@ async function fileText(fileId) {
     return await r.text();
 }
 
-const HELP = "🎛️ أوامر التحكم:\n/status — الحالة والتقرير\n/groups — آخر المجموعات ومعرّفاتها\n/frozen — المجمَّدة حاليًا\n/freeze <معرّف> — تجميد مجموعة\n/resume <معرّف|all> — إرجاع مجموعة أو الكل\n/say <معرّف> <نص> — إرسال رسالة لمجموعة\n/restart — إعادة تشغيل البوت\n/id — معرّف هذه المحادثة\n\n🍪 لتحديث الكوكيز: أرسل هنا نص الكوكيز أو ملف appstate.json مباشرة (أحذف رسالتك بعدها تلقائيًا).";
+const HELP = "🎛️ أوامر التحكم:\n/status — الحالة والتقرير\n/verify [معرّف] — فحص قاطع للاستقبال والإرسال\n/groups — آخر المجموعات ومعرّفاتها\n/frozen — المجمَّدة حاليًا\n/freeze <معرّف> — تجميد مجموعة\n/resume <معرّف|all> — إرجاع مجموعة أو الكل\n/say <معرّف> <نص> — إرسال رسالة لمجموعة\n/restart — إعادة تشغيل البوت\n/id — معرّف هذه المحادثة\n\n🍪 لتحديث الكوكيز: أرسل هنا نص الكوكيز أو ملف appstate.json مباشرة (أحذف رسالتك بعدها تلقائيًا).";
 
 async function command(text) {
     const [cmd0, ...rest] = text.trim().split(/\s+/); const cmd = cmd0.split("@")[0].toLowerCase();
@@ -46,6 +46,23 @@ async function command(text) {
             const dead = ctx.store.get("dead", null);
             return say((api ? "🟢 متصل" : "🔴 غير متصل" + (dead ? " — " + String(dead.reason).slice(0, 150) : "")) + "\n" + st.report() +
                 "\n🧊 مجمَّدة: " + (guard.globalFrozen() ? "كل المجموعات" : (guard.frozenThreads().length || "لا شيء")));
+        }
+        case "/verify": {
+            if (!needApi()) return;
+            const th = rest[0] || (guard.alertThread && guard.alertThread());
+            const L = [st.listenLine()];
+            const age = st.S.lastAny ? Date.now() - st.S.lastAny.t : null;
+            L.push(age === null ? "❌ الاستقبال: لم يصل أي حدث إطلاقًا" : age < 5 * 60 * 1000 ? "✅ الاستقبال: وصلني حدث قبل " + st.dur(age) : "⚠️ الاستقبال: آخر حدث قبل " + st.dur(age) + " (قد يكون الهدوء فقط)");
+            if (!th) { L.push("ℹ️ لاختبار الإرسال اكتب: /verify <معرّف مجموعة> (أو حدّد مجموعة التنبيهات بالأمر تنبيهات_هنا)."); return say(L.join("\n")); }
+            const code = "اختبار-" + Math.floor(1000 + Math.random() * 9000);
+            await say(L.join("\n") + "\n⏳ أرسل رسالة اختبار «" + code + "» إلى " + ltr(th) + " وأتحقق من وصولها…");
+            const sent = await new Promise(res => { try { api.sendMessage(code, String(th), (e, i) => res(e ? { err: e } : i || {})); } catch (e) { res({ err: e }); } });
+            if (sent.err) return say("❌ الإرسال: رفضه فيسبوك — " + String(sent.err.error || sent.err.message || sent.err).slice(0, 200));
+            const mid = sent.messageID || sent.messageId;
+            await new Promise(r => setTimeout(r, 6000));
+            const seen = await new Promise(res => { try { api.getThreadHistory(String(th), 8, null, (e, h) => res(e || !Array.isArray(h) ? null : h)); } catch (e) { res(null); } });
+            const found = seen && seen.some(m => (mid && String(m.messageID) === String(mid)) || String(m.body || "") === code);
+            return say((mid ? "✅ الإرسال: أعاد فيسبوك رقم الرسالة" : "⚠️ الإرسال: لم يعد فيسبوك رقمًا") + "\n" + (seen === null ? "❔ التحقق من السجل: تعذّر جلبه" : found ? "✅ الدليل القاطع: الرسالة ظاهرة في سجل المجموعة، فالإرسال يعمل فعلًا. تأكد أنك تراها في فيسبوك." : "❌ الرسالة غير ظاهرة في سجل المجموعة: الإرسال لا يصل فعليًا."));
         }
         case "/frozen": { const f = guard.frozenThreads(); return say(guard.globalFrozen() ? "⛔ التجميد شامل لكل المجموعات" : f.length ? "🧊 المجمَّدة:\n" + f.map(x => "• " + st.place(x && x.id || x)).join("\n") : "لا توجد مجموعات مجمَّدة."); }
         case "/restart": await say("🔄 أعيد التشغيل…"); return setTimeout(() => ctx.restart("telegram /restart"), 1500);

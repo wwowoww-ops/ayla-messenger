@@ -173,11 +173,19 @@ async function main() {
             const prev = st.previous(store);
             st.startSaving(store);
             const persist = !!process.env.DATABASE_URL;
-            require("./src/lib/tgalert").notify("🟢 AYLA Messenger: البوت متصل\n🆔 الحساب: " + st.ltr(api.getCurrentUserID()) + "\n🕒 الوقت: " + st.ltr(new Date().toLocaleString("en-GB", { timeZone: "Africa/Tunis" })) +
+            require("./src/lib/tgalert").notify("🟡 AYLA Messenger: تسجيل الدخول نجح، وأتحقق الآن من أن الاستماع للرسائل يعمل (سأخبرك بالنتيجة).\n🆔 الحساب: " + st.ltr(api.getCurrentUserID()) + "\n🕒 الوقت: " + st.ltr(new Date().toLocaleString("en-GB", { timeZone: "Africa/Tunis" })) +
                 "\n🔧 المكتبة: " + st.ltr(picked.name + "@" + libV) + " | Node: " + st.ltr(process.version) + "\n🔑 الدخول: " + (viaCreds ? "إيميل وكلمة سر" : "كوكيز") + " | مصدرها: " + (hash === "creds" ? "الإيميل" : "ملف أو متغير") +
                 "\n💾 التخزين: " + (persist ? "قاعدة بيانات (دائم)" : "ملف محلي (يُمسح عند إعادة النشر)") + "\n👑 المطوّرون: " + cfg.owners.length + " | 🧠 الذاكرة: " + st.ltr(Math.round(process.memoryUsage().rss / 1048576) + "MB") + (prev ? "\n\n" + prev : "\n\nℹ️ لا توجد لقطة جلسة سابقة."));
         } catch (e) { console.error("[تنبيه الاتصال]", e && e.message); }
         curApi = api;
+        { // دليل الاستماع: لا نقول «يعمل» إلا عند وصول حدث حقيقي من فيسبوك
+            const st = require("./src/lib/status"), TGA = require("./src/lib/tgalert");
+            let proven = false;
+            st.setOnFirst(e => { proven = true; TGA.notify("🟢 الاستماع مؤكَّد: وصلني حدث حقيقي من فيسبوك (النوع: " + st.ltr(String(e && e.type)) + ") بعد " + st.dur(Date.now() - st.S.since) + " من الدخول.\n↳ البوت يستقبل الآن فعلًا."); });
+            setTimeout(() => { if (!proven) TGA.notify("🟠 مضت 3 دقائق بلا أي حدث من فيسبوك. غالبًا الاستماع معطّل (login_blocked أو حظر IP) أو أن الحساب هادئ جدًا.\n↳ أرسل أي رسالة في مجموعة فيها البوت الآن؛ إن لم يصلني حدث فالبوت لا يستقبل.\n↳ للفحص الدقيق: /verify"); }, 3 * 60 * 1000);
+            let warned = false;
+            setInterval(() => { const l = st.S.lastAny; if (!proven || !l) return; const idle = Date.now() - l.t; if (idle > 30 * 60 * 1000 && !warned) { warned = true; TGA.notify("🟠 لم يصل أي حدث من فيسبوك منذ " + st.dur(idle) + ". قد يكون الاستماع توقف. جرّب /verify"); } else if (idle < 5 * 60 * 1000) warned = false; }, 5 * 60 * 1000);
+        }
         require("./src/lib/safety").bindApi(api); // لإظهار «يكتب...» قبل كل رسالة
         try { api.sessionGuard(path.resolve(cfg.appStatePath), { interval: 3 * 60 * 1000, debounce: 30 * 1000 }); } catch (e) { /* اختياري */ }
 

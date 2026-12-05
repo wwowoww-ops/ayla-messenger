@@ -12,7 +12,8 @@ function threadName(id) {
     }
     return names.get(id) || null;
 }
-const ev = e => { S.events++; if (e && e.threadID) { S.lastEvent = { t: Date.now(), th: String(e.threadID), type: e.type }; threadName(e.threadID); } };
+let onFirst = null; const setOnFirst = f => { onFirst = f; };
+const ev = e => { S.events++; S.lastAny = { t: Date.now(), type: e && e.type, th: e && e.threadID ? String(e.threadID) : null }; if (!S.firstAt) { S.firstAt = Date.now(); try { onFirst && onFirst(e); } catch (x) { /* لا شيء */ } } if (e && e.threadID) { S.lastEvent = { t: Date.now(), th: String(e.threadID), type: e.type }; threadName(e.threadID); } };
 const cmd = (name, th, sid) => { S.cmds++; S.lastCmd = { t: Date.now(), name, th: String(th), sid: String(sid) }; };
 const send = (ok, th) => { ok ? S.sends++ : S.sendFail++; if (ok) S.lastSend = { t: Date.now(), th: String(th) }; };
 const err = m => { S.errCount++; S.lastErr = { t: Date.now(), m: String(m).slice(0, 200) }; };
@@ -33,9 +34,14 @@ function previous(store) {
     L.push("⏳ مدة الانقطاع بين الجلستين: " + dur(Date.now() - p.at));
     return L.join("\n");
 }
+function listenLine() {
+    if (!S.firstAt) return "📡 الاستماع: لم يصل أي حدث بعد منذ الدخول (" + dur(Date.now() - S.since) + ")";
+    return "📡 الاستماع: آخر حدث قبل " + dur(Date.now() - S.lastAny.t) + " (نوعه: " + ltr(String(S.lastAny.type)) + ")";
+}
 function report() {
     const now = Date.now(), L = [];
     L.push("⏱️ عمل قبل الخروج: " + dur(now - S.since) + " — منذ " + ltr(new Date(S.since).toLocaleString("en-GB", { timeZone: "Africa/Tunis" })));
+    L.push(listenLine());
     L.push("📊 أحداث: " + S.events + " | أوامر: " + S.cmds + " | رسائل مرسلة: " + S.sends + " | فاشلة: " + S.sendFail);
     if (S.lastEvent) L.push("📥 آخر نشاط وصلني: " + clock(S.lastEvent.t) + " في " + place(S.lastEvent.th));
     if (S.lastCmd) L.push("⌨️ آخر أمر: «" + S.lastCmd.name + "» " + clock(S.lastCmd.t) + " في " + place(S.lastCmd.th));
@@ -45,4 +51,4 @@ function report() {
     L.push("🧠 الذاكرة: " + ltr(Math.round(process.memoryUsage().rss / 1048576) + "MB"));
     return L.join("\n");
 }
-module.exports = { place, startSaving, previous, snapshot, ltr, dur, bind, ev, cmd, send, err, report, S };
+module.exports = { listenLine, setOnFirst, place, startSaving, previous, snapshot, ltr, dur, bind, ev, cmd, send, err, report, S };

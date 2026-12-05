@@ -104,4 +104,4 @@ function noteSend(ok, thread) {
     if (++fails >= FAIL_MAX) { fails = 0; freezeAll("فشل إرسال " + FAIL_MAX + " رسائل متتالية (قد يكون الحساب مقيَّدًا من فيسبوك)"); }
 }
 
-module.exports = { bindApi, sendBlocked, ignoreMessage, userCommand, noteSend, freezeThread, freezeAll, resumeThread, resumeAll, frozenThreads, globalFrozen, threadFrozen };
+module.exports = { alertThread, bindApi, sendBlocked, ignoreMessage, userCommand, noteSend, freezeThread, freezeAll, resumeThread, resumeAll, frozenThreads, globalFrozen, threadFrozen };
