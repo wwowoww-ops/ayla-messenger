@@ -139,6 +139,37 @@ async function main() {
         setInterval(saveState, 10 * 60 * 1000);
 
         let errors = 0, dying = false;
+        const goDead = msg => {
+            if (dying) return; dying = true;
+            try { api.stopListening && api.stopListening(); } catch (x) { /* لا شيء */ }
+            markDead(hash, msg).then(() => {
+                if (creds) { console.error("[آيلا] الجلسة انتهت وسأعيد الدخول بالإيميل وكلمة السر…"); setTimeout(() => process.exit(1), 3000); } // تعيد المنصة التشغيل
+                else idleDead(store.get("dead"));
+            });
+        };
+        // مراقب مستقل: يفحص الجلسة بطلب حقيقي كل دقيقة (لا يكفي انتظار خطأ من الاتصال المباشر)
+        {
+            const me = String(api.getCurrentUserID()); let bad = 0, net = 0, netAlerted = false;
+            setInterval(() => {
+                if (dying) return;
+                let done = false; const fin = (ok, why, isNet) => {
+                    if (done) return; done = true;
+                    if (ok) { bad = 0; net = 0; netAlerted = false; return; }
+                    if (isNet) { net++; if (net >= 10 && !netAlerted) { netAlerted = true; try { require("./src/lib/tgalert").notify("⚠️ AYLA Messenger: مشكلة اتصال مستمرة منذ " + net + " دقائق تقريبًا\n❓ " + why); } catch (x) { /* لا شيء */ } } return; }
+                    bad++; console.error("[مراقب] فشل فحص الجلسة (" + bad + "/3): " + why);
+                    if (bad >= 3) goDead("فحص الجلسة فشل 3 مرات متتالية: " + why);
+                };
+                const t = setTimeout(() => fin(false, "انتهت مهلة الفحص", true), 25000);
+                try {
+                    api.getUserInfo(me, (err, data) => {
+                        clearTimeout(t);
+                        if (err) { const w = errText(err); return fin(false, w, /ENOTFOUND|ETIMEDOUT|ECONNRESET|EAI_AGAIN|ECONNREFUSED|socket|network|timed? ?out/i.test(w)); }
+                        if (!data || !data[me]) return fin(false, "الرد فارغ (الجلسة غالبًا غير صالحة)", false);
+                        fin(true);
+                    });
+                } catch (e) { clearTimeout(t); fin(false, errText(e), false); }
+            }, 60 * 1000);
+        }
         try { require("./src/lib/adhkar").start(api, store); } catch (e) { console.error("[أذكار] تعذّر التشغيل:", e && e.message); }
         api.listenMqtt((e, event) => {
             if (e) {
@@ -147,14 +178,7 @@ async function main() {
                 console.error("[listen]", msg);
                 try { require("./src/lib/status").err(msg); } catch (x) { /* لا شيء */ }
                 // خروج واحد فقط عند انتهاء الجلسة فعلًا؛ غير ذلك تتولى المكتبة إعادة الاتصال
-                if (!dying && /not logged in|checkpoint|login approvals/i.test(msg) && errors >= 3) {
-                    dying = true;
-                    try { api.stopListening && api.stopListening(); } catch (x) { /* لا شيء */ }
-                    markDead(hash, msg).then(() => {
-                        if (creds) { console.error("[آيلا] الجلسة انتهت وسأعيد الدخول بالإيميل وكلمة السر…"); setTimeout(() => process.exit(1), 3000); } // تعيد المنصة التشغيل فيدخل بالإيميل
-                        else idleDead(store.get("dead"));
-                    });
-                }
+                if (/not logged in|checkpoint|login approvals|logged out|session|cookie/i.test(msg) && errors >= 2) goDead(msg);
                 return;
             }
             if (dying) return;
