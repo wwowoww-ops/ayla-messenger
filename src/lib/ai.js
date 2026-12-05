@@ -50,7 +50,7 @@ async function callOnce(messages) {
         headers: { "User-Agent": "okhttp/4.9.2", "Accept": "application/json", "Content-Type": "application/json", "x-api-key": cfg.aiKey },
         body: JSON.stringify({ messages, n_predict: cfg.aiNPredict, stop: STOP, model: cfg.aiModel })
     });
-    if (!res.ok) throw new Error("HTTP " + res.status);
+    if (!res.ok) { let b = ""; try { b = (await res.text()).slice(0, 300); } catch (e) { /* لا شيء */ } throw new Error("HTTP " + res.status + (b ? " — " + b.replace(/\s+/g, " ") : "")); }
     return res.json();
 }
 
